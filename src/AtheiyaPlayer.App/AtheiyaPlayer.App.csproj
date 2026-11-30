@@ -86,6 +86,9 @@
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
     <PublishTrimmed>False</PublishTrimmed>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- An unpackaged "dotnet publish" leaves out the compiled XAML (.xbf) and the app's resource index (.pri): without them the first window
        fails to load ("XAML parsing failed"). Add them from the build output so the published folder runs on its own. -->
   <Target Name="IncludeXamlInPublish" AfterTargets="ComputeResolvedFilesToPublishList">
