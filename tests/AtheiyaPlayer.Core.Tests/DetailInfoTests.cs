@@ -106,6 +106,70 @@ public class DetailInfoTests
     }
 
     [Fact]
+    public async Task GetDetailAsync_reads_the_language_code_of_each_track()
+    {
+        const string json = """
+        {"Id":"i9","Name":"L","Type":"Movie","ImageTags":{},"BackdropImageTags":[],"MediaSources":[{"Id":"m","MediaStreams":[
+          {"Type":"Audio","Index":1,"DisplayTitle":"VFF","Language":"fre","IsDefault":true},
+          {"Type":"Audio","Index":2,"DisplayTitle":"Sans langue"},
+          {"Type":"Subtitle","Index":3,"DisplayTitle":"English","Language":"eng"}]}]}
+        """;
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items/i9", json));
+
+        var d = await client.GetDetailAsync("i9", CancellationToken.None);
+
+        Assert.Equal(["fre", null], d.Audio.Select(t => t.Code));
+        Assert.Equal(["eng"], d.Subtitles.Select(t => t.Code));
+    }
+
+    static ItemDetail WithTracks(Track[] audio, Track[] subtitles) =>
+        new("i", "Titre", null, null, null, true, null, audio, subtitles, "m", null);
+
+    static readonly Track[] FrenchDefaultAudio =
+        [new(1, "VFF", true, "French", "fre"), new(2, "VO", false, "English", "eng"), new(3, "JP", false, "Japanese", "jpn")];
+
+    [Theory]
+    [InlineData(null, 1)]    // automatic: the server's default
+    [InlineData("", 1)]
+    [InlineData("fr", 1)]
+    [InlineData("en", 2)]
+    [InlineData("ja", 3)]
+    [InlineData("de", 1)]    // a language the file does not have: the default, never "no track"
+    public void AudioIndexFor_picks_the_preferred_language_else_the_default(string? preference, int expected)
+    {
+        Assert.Equal(expected, WithTracks(FrenchDefaultAudio, []).AudioIndexFor(preference));
+    }
+
+    [Fact]
+    public void AudioIndexFor_without_any_audio_track_is_null()
+    {
+        Assert.Null(WithTracks([], []).AudioIndexFor("fr"));
+    }
+
+    static readonly Track[] Subtitles =
+        [new(10, "Forcés", true, "French", "fre"), new(11, "English", false, "English", "eng"), new(12, "Français", false, "French", "fre")];
+
+    [Theory]
+    [InlineData(null, 10)]   // automatic: the server's default (the forced track)
+    [InlineData("", 10)]
+    [InlineData("none", null)] // "Aucun": no subtitles even though the server marks one default
+    [InlineData("en", 11)]
+    [InlineData("fr", 10)]   // among several matches, the default one
+    [InlineData("ja", 10)]   // not in the file: the server's default
+    public void SubtitleIndexFor_follows_the_preference(string? preference, int? expected)
+    {
+        Assert.Equal(expected, WithTracks([], Subtitles).SubtitleIndexFor(preference));
+    }
+
+    [Fact]
+    public void SubtitleIndexFor_prefers_the_default_track_among_matches_else_the_first()
+    {
+        var subs = new Track[] { new(20, "A", false, "French", "fre"), new(21, "B", false, "French", "fre") };
+
+        Assert.Equal(20, WithTracks([], subs).SubtitleIndexFor("fr"));
+    }
+
+    [Fact]
     public async Task GetDetailAsync_reads_the_exact_runtime_in_ticks()
     {
         var (client, _) = await SignedIn(s => s.On("GET", "/Items/i1", Film));

@@ -7,7 +7,8 @@ public enum PlaybackEvent { Start, Progress, Stop }
 public sealed record MediaItem(string Id, string Name, string? Year, string Kind, double? ResumePercent, bool Played = false, bool IsFavorite = false);
 
 /// <param name="Language">The language as the server names it ("French"), or null when the stream does not say.</param>
-public sealed record Track(int Index, string Label, bool IsDefault, string? Language = null);
+/// <param name="Code">The language code the file carries ("fre", "eng", "jpn"), or null when the stream does not say.</param>
+public sealed record Track(int Index, string Label, bool IsDefault, string? Language = null, string? Code = null);
 
 public sealed record ItemDetail(
     string Id, string Name, string? Overview, string? Year, int? RuntimeMinutes,
@@ -23,6 +24,21 @@ public sealed record ItemDetail(
 
     /// <summary>The subtitle track marked default (forced subtitles); null means no subtitles.</summary>
     public int? DefaultSubtitleIndex => Subtitles.FirstOrDefault(t => t.IsDefault)?.Index;
+
+    /// <summary>The audio track in the preferred language ("fr", "en", "ja"), else the default one. Null preference means automatic.</summary>
+    public int? AudioIndexFor(string? preference) =>
+        Audio.FirstOrDefault(t => Languages.Matches(t.Code, preference))?.Index ?? DefaultAudioIndex;
+
+    /// <summary>
+    /// The subtitle track for the preference: "none" turns them off; a language picks its default track, else its first; otherwise
+    /// (automatic, or a language the file lacks) the server's default.
+    /// </summary>
+    public int? SubtitleIndexFor(string? preference)
+    {
+        if (preference == Languages.None) return null;
+        var matches = Subtitles.Where(t => Languages.Matches(t.Code, preference)).ToList();
+        return (matches.FirstOrDefault(t => t.IsDefault) ?? matches.FirstOrDefault())?.Index ?? DefaultSubtitleIndex;
+    }
 }
 
 /// <param name="Type">"Actor", "Director", "Writer", ...</param>

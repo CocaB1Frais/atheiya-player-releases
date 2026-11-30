@@ -320,7 +320,7 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         st.GetProperty("Index").GetInt32(),
         Str(st, "DisplayTitle") ?? Str(st, "Title") ?? Str(st, "Language") ?? $"Piste {st.GetProperty("Index").GetInt32()}",
         st.TryGetProperty("IsDefault", out var d) && d.ValueKind == JsonValueKind.True,
-        Str(st, "LocalizedLanguage") ?? Str(st, "DisplayLanguage"));
+        Str(st, "LocalizedLanguage") ?? Str(st, "DisplayLanguage"), Str(st, "Language"));
 
     static string VideoLabel(JsonElement st)
     {
