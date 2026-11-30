@@ -66,6 +66,8 @@ static class Fr
     public const string NavLibraries = "Bibliothèques";
     public const string NavFavorites = "Favoris";
     public const string Search = "Rechercher";
+    public const string SearchPlaceholder = "Rechercher un film ou une série";
+    public const string NoResults = "Aucun résultat";
     public const string Account = "Compte";
     public const string LibrariesNone = "Aucune bibliothèque à afficher.";
     public const string TitleCountOne = "1 titre";
