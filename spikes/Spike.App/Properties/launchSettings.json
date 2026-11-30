@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Spike.App (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Spike.App (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
