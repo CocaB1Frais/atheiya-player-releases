@@ -1,8 +1,9 @@
+using AtheiyaPlayer.Core;
+
 namespace AtheiyaPlayer_App.ViewModels;
 
 /// <summary>
-/// What the detail page hands to the player. <paramref name="AudioIndex"/> and <paramref name="SubtitleIndex"/> are positions in the
-/// audio / subtitle lists shown on the detail page (0-based); null means the default audio / no subtitles.
+/// What the detail page hands to the player. The stream indexes are the server's (<see cref="Track.Index"/>); null means the default
+/// audio / no subtitles. <paramref name="ResumePercent"/> is 0 to start from the beginning.
 /// </summary>
-public sealed record PlayerArgs(
-    string ItemId, string Title, string MediaSourceId, int? AudioIndex, int? SubtitleIndex, double ResumePercent);
+public sealed record PlayerArgs(ItemDetail Detail, StreamQuality Quality, int? AudioStreamIndex, int? SubtitleStreamIndex, double ResumePercent);

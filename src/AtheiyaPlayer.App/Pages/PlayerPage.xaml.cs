@@ -32,6 +32,8 @@ public sealed partial class PlayerPage : Page
     long lastTimeMs;
     bool playing, resumeApplied, tracksApplied, failed, updatingScrubber;
 
+    bool Transcoding => args.Quality.MaxBitrate is not null;
+
     public PlayerPage()
     {
         InitializeComponent();
@@ -50,7 +52,7 @@ public sealed partial class PlayerPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         args = (PlayerArgs)e.Parameter;
-        TitleText.Text = args.Title;
+        TitleText.Text = args.Detail.Name;
         if (!vlcCoreReady) { Core.Initialize(); vlcCoreReady = true; } // not at startup: it costs launch time
         video = new VideoView();
         video.Initialized += OnVideoInitialized;
@@ -78,8 +80,11 @@ public sealed partial class PlayerPage : Page
             player.EncounteredError += (_, _) => DispatcherQueue.TryEnqueue(Fail);
             player.EndReached += (_, _) => DispatcherQueue.TryEnqueue(() => Navigation.Back());
 
-            media = new Media(lib, AppServices.Client.DirectPlayUrl(args.ItemId, args.MediaSourceId));
-            reporter = new PlaybackReporter(AppServices.Client, args.ItemId, args.MediaSourceId);
+            var d = args.Detail;
+            // A converted stream starts at the resume point on the server; the original file is seeked by the player once it plays.
+            var startTicks = (long)(args.ResumePercent / 100 * (d.RuntimeMinutes ?? 0) * 600_000_000L);
+            media = new Media(lib, AppServices.Client.StreamUrl(d.Id, d.MediaSourceId, args.Quality, args.AudioStreamIndex, args.SubtitleStreamIndex, Transcoding ? startTicks : 0));
+            reporter = new PlaybackReporter(AppServices.Client, d.Id, d.MediaSourceId, Transcoding ? "Transcode" : "DirectPlay");
             startedAt = lastReport = DateTime.Now;
             player.Play(media);
 
@@ -109,9 +114,9 @@ public sealed partial class PlayerPage : Page
         {
             resumeApplied = true;
             _ = reporter!.StartAsync(TimeSpan.FromMilliseconds(Math.Max(time, 0)).Ticks, leaving.Token);
-            if (args.ResumePercent > 1) player.Position = (float)(args.ResumePercent / 100);
+            if (args.ResumePercent > 1 && !Transcoding) player.Position = (float)(args.ResumePercent / 100);
         }
-        if (playing && !tracksApplied && player.AudioTrackCount > 0) ApplyTracks();
+        if (playing && !tracksApplied && !Transcoding && player.AudioTrackCount > 0) ApplyTracks();
 
         updatingScrubber = true;
         Scrub.Value = length > 0 ? time * 1000.0 / length : 0;
@@ -135,8 +140,10 @@ public sealed partial class PlayerPage : Page
         var audio = player!.AudioTrackDescription.Where(t => t.Id >= 0).ToArray();
         var subs = player.SpuDescription.Where(t => t.Id >= 0).ToArray();
         // The detail page's positions map to LibVLC's tracks of the same rank (assumes the same order).
-        if (args.AudioIndex is { } a && a < audio.Length) player.SetAudioTrack(audio[a].Id);
-        if (args.SubtitleIndex is { } s && s < subs.Length) player.SetSpu(subs[s].Id); else player.SetSpu(-1);
+        var audioRank = args.Detail.Audio.ToList().FindIndex(t => t.Index == args.AudioStreamIndex);
+        var subtitleRank = args.Detail.Subtitles.ToList().FindIndex(t => t.Index == args.SubtitleStreamIndex);
+        if (audioRank >= 0 && audioRank < audio.Length) player.SetAudioTrack(audio[audioRank].Id);
+        if (subtitleRank >= 0 && subtitleRank < subs.Length) player.SetSpu(subs[subtitleRank].Id); else player.SetSpu(-1);
         AudioButton.Flyout = TrackMenu(audio, player.AudioTrack, id => player.SetAudioTrack(id), withNone: false);
         SubtitleButton.Flyout = TrackMenu(subs, player.Spu, id => player.SetSpu(id), withNone: true);
     }

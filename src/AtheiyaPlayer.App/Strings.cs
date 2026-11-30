@@ -78,6 +78,27 @@ static class Fr
     public const string SortRating = "Note";
     public const string NoTitles = "Aucun titre";
     public const string AnimationsLabel = "Animations";
+    public const string CriticsPercent = "Critiques {0} %";
+    public const string Restart = "Recommencer";
+    public const string MarkPlayed = "Marquer comme vu";
+    public const string MarkUnplayed = "Marquer comme non vu";
+    public const string AddFavorite = "Ajouter aux favoris";
+    public const string RemoveFavorite = "Retirer des favoris";
+    public const string More = "Plus";
+    public const string OpenInJellyfin = "Ouvrir dans Jellyfin";
+    public const string Synopsis = "Synopsis";
+    public const string InfosTitle = "Infos";
+    public const string Director = "Réalisateur";
+    public const string Writer = "Scénariste";
+    public const string StudiosLabel = "Studios";
+    public const string GenreLabel = "Genre";
+    public const string LinksLabel = "Liens";
+    public const string CastTitle = "Distribution et équipe";
+    public const string SimilarTitle = "Titres similaires";
+    public const string VideoField = "Vidéo";
+    public const string QualityAuto = "Auto";
+    public const string EndsAt = "Se terminera à {0:HH:mm}";
+    public const string ActionFailed = "Action impossible, réessaie dans un instant.";
     public const string SignOut = "Se déconnecter";
     public const string ComingSoon = "bientôt disponible";
 }

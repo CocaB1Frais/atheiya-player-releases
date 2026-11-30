@@ -6,7 +6,8 @@ public enum PlaybackEvent { Start, Progress, Stop }
 
 public sealed record MediaItem(string Id, string Name, string? Year, string Kind, double? ResumePercent, bool Played = false, bool IsFavorite = false);
 
-public sealed record Track(int Index, string Label, bool IsDefault);
+/// <param name="Language">The language as the server names it ("French"), or null when the stream does not say.</param>
+public sealed record Track(int Index, string Label, bool IsDefault, string? Language = null);
 
 public sealed record ItemDetail(
     string Id, string Name, string? Overview, string? Year, int? RuntimeMinutes,

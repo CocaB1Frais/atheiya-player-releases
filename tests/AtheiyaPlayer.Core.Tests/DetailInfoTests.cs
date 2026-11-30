@@ -67,6 +67,45 @@ public class DetailInfoTests
     }
 
     [Fact]
+    public async Task GetDetailAsync_names_a_widescreen_1080p_file_by_its_width_not_its_height()
+    {
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items/i1", Film));
+
+        var d = await client.GetDetailAsync("i1", CancellationToken.None);
+
+        Assert.Equal("H264 1080p", d.Video); // 1920 x 800 is a 1080p file with black bars cropped
+    }
+
+    [Theory]
+    [InlineData(3840, 2160, "HEVC 4K")]
+    [InlineData(1920, 1080, "HEVC 1080p")]
+    [InlineData(1280, 534, "HEVC 720p")]
+    [InlineData(720, 576, "HEVC 576p")]
+    public async Task GetDetailAsync_names_the_video_size_by_width(int width, int height, string expected)
+    {
+        var json = $$"""{"Id":"i9","Name":"V","Type":"Movie","ImageTags":{},"BackdropImageTags":[],"MediaSources":[{"Id":"m","MediaStreams":[{"Type":"Video","Index":0,"Codec":"hevc","Width":{{width}},"Height":{{height}}}]}]}""";
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items/i9", json));
+
+        Assert.Equal(expected, (await client.GetDetailAsync("i9", CancellationToken.None)).Video);
+    }
+
+    [Fact]
+    public async Task GetDetailAsync_reads_the_language_of_each_audio_track()
+    {
+        const string json = """
+        {"Id":"i8","Name":"L","Type":"Movie","ImageTags":{},"BackdropImageTags":[],"MediaSources":[{"Id":"m","MediaStreams":[
+          {"Type":"Audio","Index":1,"DisplayTitle":"VFF 5.1","Language":"fre","LocalizedLanguage":"French","IsDefault":true},
+          {"Type":"Audio","Index":2,"DisplayTitle":"English 5.1","Language":"eng","LocalizedLanguage":"English"},
+          {"Type":"Audio","Index":3,"DisplayTitle":"Sans langue"}]}]}
+        """;
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items/i8", json));
+
+        var audio = (await client.GetDetailAsync("i8", CancellationToken.None)).Audio;
+
+        Assert.Equal(["French", "English", null], audio.Select(t => t.Language));
+    }
+
+    [Fact]
     public async Task GetDetailAsync_reads_favorite_and_played()
     {
         var (client, _) = await SignedIn(s => s.On("GET", "/Items/i1", Film));

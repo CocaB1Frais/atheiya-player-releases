@@ -285,7 +285,8 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
     static Track ReadTrack(JsonElement st) => new(
         st.GetProperty("Index").GetInt32(),
         Str(st, "DisplayTitle") ?? Str(st, "Title") ?? Str(st, "Language") ?? $"Piste {st.GetProperty("Index").GetInt32()}",
-        st.TryGetProperty("IsDefault", out var d) && d.ValueKind == JsonValueKind.True);
+        st.TryGetProperty("IsDefault", out var d) && d.ValueKind == JsonValueKind.True,
+        Str(st, "LocalizedLanguage") ?? Str(st, "DisplayLanguage"));
 
     static string VideoLabel(JsonElement st)
     {
@@ -293,7 +294,8 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         var width = st.TryGetProperty("Width", out var w) && w.ValueKind == JsonValueKind.Number ? w.GetInt32() : 0;
         var height = st.TryGetProperty("Height", out var h) && h.ValueKind == JsonValueKind.Number ? h.GetInt32() : 0;
         var range = Str(st, "VideoRangeType");
-        var size = width >= 3800 ? "4K" : height > 0 ? height + "p" : "";
+        // By width: a 1920 x 800 widescreen file is a 1080p file with the black bars cropped.
+        var size = width >= 3500 ? "4K" : width >= 1800 ? "1080p" : width >= 1200 ? "720p" : height > 0 ? height + "p" : "";
         return string.Join(" ", new[] { codec, size, range is null or "SDR" ? "" : range }.Where(x => x.Length > 0));
     }
 
