@@ -44,6 +44,16 @@ public class LibraryTests
         Assert.Equal(expected, new Library("l", "Nom", kind).IsBrowsable);
     }
 
+    [Theory]
+    [InlineData("tvshows", "Series")]
+    [InlineData("movies", "Movie")]
+    [InlineData("homevideos", "Movie,Series")]
+    [InlineData("", "Movie,Series")]
+    public void Library_ItemTypes_follow_the_kind(string kind, string expected)
+    {
+        Assert.Equal(expected, string.Join(",", new Library("l", "Nom", kind).ItemTypes));
+    }
+
     [Fact]
     public async Task GetItemsAsync_sends_paging_sort_and_filters()
     {

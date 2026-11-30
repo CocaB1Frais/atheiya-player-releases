@@ -28,7 +28,7 @@
             </Button>
         </DataTemplate>
 
-        <!-- 176 x 264 poster (Ajoutés récemment) -->
+        <!-- 176 x 264 poster (Derniers ajouts) -->
         <DataTemplate x:Key="PosterCard" x:DataType="vm:CardVm">
             <Button Style="{StaticResource CardButton}" Tag="{x:Bind}" Click="Card_Click" AutomationProperties.Name="{x:Bind Title}">
                 <Grid Width="176" Height="264" CornerRadius="16">
@@ -79,7 +79,7 @@
 
                 <StackPanel Margin="56,-50,0,48" Spacing="14">
                     <TextBlock x:Name="ResumeTitle" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
-                    <ScrollViewer HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                    <ScrollViewer x:Name="ResumeScroll" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
                         <muxc:ItemsRepeater x:Name="ResumeRepeater" ItemTemplate="{StaticResource LandscapeCard}">
                             <muxc:ItemsRepeater.Layout>
                                 <muxc:StackLayout Orientation="Horizontal" Spacing="16" />
@@ -87,14 +87,8 @@
                         </muxc:ItemsRepeater>
                     </ScrollViewer>
 
-                    <TextBlock x:Name="LatestTitle" Margin="0,10,0,0" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
-                    <ScrollViewer HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-                        <muxc:ItemsRepeater x:Name="LatestRepeater" ItemTemplate="{StaticResource PosterCard}">
-                            <muxc:ItemsRepeater.Layout>
-                                <muxc:StackLayout Orientation="Horizontal" Spacing="16" />
-                            </muxc:ItemsRepeater.Layout>
-                        </muxc:ItemsRepeater>
-                    </ScrollViewer>
+                    <!-- One "Derniers ajouts" row per library, added from code as each answer arrives -->
+                    <StackPanel x:Name="LibraryRows" Spacing="14" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

@@ -54,8 +54,6 @@ public sealed partial class LibraryPage : Page
 
     protected override void OnNavigatedFrom(NavigationEventArgs e) => leaving.Cancel();
 
-    IReadOnlyList<string> Types => library.Kind switch { "tvshows" => ["Series"], "movies" => ["Movie"], _ => ["Movie", "Series"] };
-
     /// <summary>Starts again from the first page (a filter, the sort or the letter changed).</summary>
     async Task ReloadAsync()
     {
@@ -78,7 +76,7 @@ public sealed partial class LibraryPage : Page
         var query = new ItemQuery(
             ParentId: isFavorites ? null : library.Id, SortBy: Sorts[sort].SortBy, Descending: Sorts[sort].Descending,
             OnlyUnplayed: onlyUnplayed, OnlyFavorites: isFavorites || onlyFavorites, Genre: genre, NameStartsWith: letter,
-            Types: Types, StartIndex: items.Count, Limit: PageSize);
+            Types: library.ItemTypes, StartIndex: items.Count, Limit: PageSize);
         ItemPage? page = null;
         var ok = await Navigation.RunAsync(async () => page = await AppServices.Client.GetItemsAsync(query, leaving.Token), text => ShowMessage(text, retry: true));
         if (mine != generation) return; // a newer query replaced this one

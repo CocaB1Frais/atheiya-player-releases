@@ -33,7 +33,8 @@ static class Fr
     public const string NavDownloads = "Téléchargements";
     public const string HomeTonight = "À voir ce soir";
     public const string HomeResume = "Reprendre la lecture";
-    public const string HomeLatest = "Ajoutés récemment";
+    public const string HomeLatestIn = "Derniers ajouts";
+    public const string SeeAll = "Tout voir";
     public const string HomeEmpty = "Rien à afficher pour l'instant.";
     public const string Play = "Lecture";
     public const string KindMovie = "Film";
