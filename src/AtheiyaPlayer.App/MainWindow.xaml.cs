@@ -17,6 +17,7 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon("Assets/AppIcon.ico");
+        FrameMeter.StartIfRequested();
         Navigation.Window = this;
         Navigation.SessionExpired = SignOutAndShowLogin;
         Navigation.SignOutRequested = SignOutAndShowLogin;
