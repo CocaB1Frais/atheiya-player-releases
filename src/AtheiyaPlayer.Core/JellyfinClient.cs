@@ -107,6 +107,42 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
             ChildCount: e.TryGetProperty("ChildCount", out var cc) && cc.ValueKind == JsonValueKind.Number ? cc.GetInt32() : null);
     }
 
+    public async Task<IReadOnlyList<Season>> GetSeasonsAsync(string seriesId, CancellationToken ct)
+    {
+        var s = RequireSession();
+        using var d = await SendAsync(HttpMethod.Get, $"/Shows/{Uri.EscapeDataString(seriesId)}/Seasons?userId={s.UserId}&enableImageTypes=Primary", null, false, ct);
+        return d.RootElement.GetProperty("Items").EnumerateArray()
+            .Select(x => new Season(ReadItem(x).Id, Str(x, "Name") ?? "", Int(x, "IndexNumber") ?? 0)).ToList();
+    }
+
+    public async Task<IReadOnlyList<Episode>> GetEpisodesAsync(string seriesId, string seasonId, CancellationToken ct)
+    {
+        var s = RequireSession();
+        var query = QueryString([("userId", s.UserId), ("seasonId", seasonId), ("fields", "Overview"), ("enableImageTypes", "Primary")]);
+        using var d = await SendAsync(HttpMethod.Get, $"/Shows/{Uri.EscapeDataString(seriesId)}/Episodes?{query}", null, false, ct);
+        return d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadEpisode).ToList();
+    }
+
+    /// <summary>The episode to watch next in a series, or null when there is none (never started, or everything watched).</summary>
+    public async Task<Episode?> GetNextUpAsync(string seriesId, CancellationToken ct)
+    {
+        var s = RequireSession();
+        var query = QueryString([("userId", s.UserId), ("seriesId", seriesId), ("limit", "1"), ("fields", "Overview"), ("enableImageTypes", "Primary")]);
+        using var d = await SendAsync(HttpMethod.Get, "/Shows/NextUp?" + query, null, false, ct);
+        return d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadEpisode).FirstOrDefault();
+    }
+
+    Episode ReadEpisode(JsonElement e)
+    {
+        var item = ReadItem(e);
+        var ticks = e.TryGetProperty("RunTimeTicks", out var rt) && rt.ValueKind == JsonValueKind.Number ? rt.GetInt64() : (long?)null;
+        return new Episode(item.Id, Int(e, "ParentIndexNumber") ?? 0, Int(e, "IndexNumber") ?? 0, item.Name, Str(e, "Overview"),
+            ticks is { } t ? (int)(t / 600_000_000) : null, item.ResumePercent, item.Played);
+    }
+
+    static int? Int(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : null;
+
     public async Task<IReadOnlyList<MediaItem>> GetSimilarAsync(string itemId, CancellationToken ct)
     {
         var s = RequireSession();
