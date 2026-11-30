@@ -24,6 +24,9 @@ public sealed partial class ShellPage : Page
         SignOutItem.Text = Fr.SignOut;
         AnimationsItem.Text = Fr.AnimationsLabel;
         AnimationsItem.IsChecked = Animations.Enabled;
+        DesktopMenuItem.Text = Fr.DesktopMenuLabel;
+        DesktopMenuItem.IsChecked = DesktopMenu.Enabled;
+        DesktopMenu.Refresh();
         VersionItem.Text = string.Format(Fr.VersionLabel, Updater.Version);
         _ = RefreshUpdateAsync(); // at launch, silently
         AutomationProperties.SetName(SearchButton, Fr.Search);
@@ -117,6 +120,8 @@ public sealed partial class ShellPage : Page
         while (ContentFrame.SourcePageType == typeof(PlayerPage)) await Task.Delay(1000);
         Updater.ApplyAndRestart(); // the app closes here
     }
+
+    void DesktopMenu_Click(object sender, RoutedEventArgs e) => DesktopMenu.SetEnabled(DesktopMenuItem.IsChecked);
 
     void SignOut_Click(object sender, RoutedEventArgs e) => Navigation.SignOutRequested?.Invoke();
 }

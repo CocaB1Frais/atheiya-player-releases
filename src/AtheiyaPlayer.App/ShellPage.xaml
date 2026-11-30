@@ -40,6 +40,7 @@
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
                             <ToggleMenuFlyoutItem x:Name="AnimationsItem" Click="Animations_Click" />
+                            <ToggleMenuFlyoutItem x:Name="DesktopMenuItem" Click="DesktopMenu_Click" />
                             <MenuFlyoutItem x:Name="SignOutItem" Click="SignOut_Click">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE7E8;" />

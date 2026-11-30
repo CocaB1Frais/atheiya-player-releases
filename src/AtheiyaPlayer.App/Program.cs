@@ -10,7 +10,7 @@ public static class Program
     [STAThread]
     static void Main(string[] args)
     {
-        VelopackApp.Build().Run();
+        VelopackApp.Build().OnBeforeUninstallFastCallback(_ => AtheiyaPlayer_App.Services.DesktopMenu.Remove()).Run();
         WinRT.ComWrappersSupport.InitializeComWrappers();
         Application.Start(p =>
         {
