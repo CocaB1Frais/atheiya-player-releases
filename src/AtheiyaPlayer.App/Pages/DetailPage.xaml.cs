@@ -34,6 +34,8 @@ public sealed partial class DetailPage : Page
     public DetailPage()
     {
         InitializeComponent();
+        RowScroll.PassWheelToPage(CastRepeater);
+        RowScroll.PassWheelToPage(SimilarRepeater);
         SynopsisTitle.Text = Fr.Synopsis;
         InfosTitle.Text = Fr.InfosTitle;
         CastTitle.Text = Fr.CastTitle;

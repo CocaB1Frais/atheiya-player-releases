@@ -24,6 +24,8 @@ public sealed partial class HomePage : Page
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(HeroPlay, Fr.Play);
         ResumeTitle.Text = Fr.HomeResume;
         NextUpTitle.Text = Fr.HomeNextUp;
+        RowScroll.PassWheelToPage(ResumeRepeater);
+        RowScroll.PassWheelToPage(NextUpRepeater);
         RetryButton.Content = Fr.Retry;
         Loaded += (_, _) => { if (Navigation.Window is { } window) window.Activated += Window_Activated; };
         Unloaded += (_, _) =>
@@ -150,6 +152,7 @@ public sealed partial class HomePage : Page
             Content = repeater, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Enabled,
             VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
+        RowScroll.PassWheelToPage(repeater);
         target.Children.Add(title);
         target.Children.Add(scroll);
         foreach (var c in cards) _ = LoadImageAsync(c, ImageKind.Primary, 264);
