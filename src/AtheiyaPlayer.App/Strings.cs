@@ -1,0 +1,29 @@
+namespace AtheiyaPlayer_App;
+
+/// <summary>Every French text of the app. One place, so English can be added later.</summary>
+static class Fr
+{
+    public const string AppName = "Atheiya";
+    public const string AppTagline = "Films et séries";
+    public const string SignInWithAtheiya = "Se connecter avec Atheiya Auth";
+    public const string SigningIn = "Connexion en cours…";
+    public const string SsoWindowTitle = "Atheiya Auth";
+
+    public const string AtheiyaFailed = "Connexion Atheiya impossible. Tu peux te connecter avec ton compte.";
+    public const string WrongCredentials = "Nom d'utilisateur ou mot de passe incorrect.";
+    public const string ServerFailed = "Le serveur ne répond pas. Vérifie ta connexion et réessaie.";
+    public const string Username = "Nom d'utilisateur";
+    public const string Password = "Mot de passe";
+    public const string SignIn = "Se connecter";
+    public const string Or = "ou";
+    public const string RetryAtheiya = "Réessayer avec Atheiya Auth";
+    public const string UseCode = "Utiliser un code";
+
+    public const string CodeTitle = "Entre ce code dans Jellyfin";
+    public const string CodeHelp = "Ouvre Jellyfin dans ton navigateur, connecte-toi, puis menu Quick Connect.";
+    public const string Cancel = "Annuler";
+
+    public const string SignedInAs = "Connecté";
+    public const string ServerUnreachable = "Impossible de joindre le serveur.";
+    public const string Retry = "Réessayer";
+}

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="AtheiyaPlayer_App.Pages.LoginPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{StaticResource MidnightBrush}"
+    FontFamily="{StaticResource AppFont}">
+
+    <Grid>
+        <!-- Vitrine: a wall of soft poster colours behind a glass card. -->
+        <Canvas x:Name="Mosaic" Width="1900" Height="1250" Opacity="0.38" IsHitTestVisible="False"
+                HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+            <Canvas.RenderTransform>
+                <CompositeTransform Rotation="-6" ScaleX="1.3" ScaleY="1.3" />
+            </Canvas.RenderTransform>
+        </Canvas>
+
+        <Border x:Name="Card" Width="440" Padding="40" CornerRadius="30" BorderThickness="1"
+                Background="{StaticResource GlassBrush}" BorderBrush="{StaticResource GlassBorder}"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="16">
+                <Border Width="92" Height="92" CornerRadius="26" HorizontalAlignment="Center" Background="{StaticResource IconBrush}">
+                    <FontIcon Glyph="&#xE768;" FontSize="34" Foreground="#111111" />
+                </Border>
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <TextBlock x:Name="TitleText" FontSize="40" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock x:Name="TaglineText" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource TextSecondary}" />
+                </StackPanel>
+
+                <!-- Start -->
+                <StackPanel x:Name="StartPanel" Spacing="14">
+                    <Button x:Name="AtheiyaButton" Style="{StaticResource PillButton}" Click="Atheiya_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE72E;" FontSize="16" />
+                            <TextBlock x:Name="AtheiyaLabel" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Busy -->
+                <StackPanel x:Name="BusyPanel" Spacing="12" Visibility="Collapsed" HorizontalAlignment="Center">
+                    <ProgressRing IsActive="True" Width="32" Height="32" />
+                    <TextBlock x:Name="BusyText" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Failed: message and the normal sign-in -->
+                <StackPanel x:Name="FailPanel" Spacing="12" Visibility="Collapsed">
+                    <Border CornerRadius="14" Padding="14,10" Background="{StaticResource ErrorTint}">
+                        <TextBlock x:Name="ErrorText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource ErrorBrush}" />
+                    </Border>
+                    <TextBox x:Name="UserBox" CornerRadius="14" KeyDown="Field_KeyDown" />
+                    <PasswordBox x:Name="PasswordBox" CornerRadius="14" KeyDown="Field_KeyDown" />
+                    <Button x:Name="PasswordButton" Style="{StaticResource PillButton}" Click="Password_Click" />
+                    <TextBlock x:Name="OrText" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                    <Button x:Name="RetryButton" Style="{StaticResource GhostPillButton}" Click="Atheiya_Click" />
+                    <HyperlinkButton x:Name="CodeLink" HorizontalAlignment="Center" Foreground="#D0D2E6" Click="Code_Click" />
+                </StackPanel>
+
+                <!-- Quick Connect code -->
+                <StackPanel x:Name="CodePanel" Spacing="12" Visibility="Collapsed" HorizontalAlignment="Center">
+                    <TextBlock x:Name="CodeTitle" HorizontalAlignment="Center" Foreground="{StaticResource TextSecondary}" />
+                    <TextBlock x:Name="CodeText" FontSize="48" FontWeight="Bold" CharacterSpacing="200" HorizontalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock x:Name="CodeHelp" TextWrapping="Wrap" TextAlignment="Center" FontSize="13" Foreground="{StaticResource TextSecondary}" />
+                    <Button x:Name="CancelButton" Style="{StaticResource GhostPillButton}" Click="CancelCode_Click" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>

@@ -1,0 +1,67 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Atheiya charter: Inter, white pill buttons, 22 px corners, midnight background, white accent. -->
+    <FontFamily x:Key="AppFont">Inter, Segoe UI Variable Text, Segoe UI</FontFamily>
+    <CornerRadius x:Key="Radius22">22</CornerRadius>
+    <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+
+    <LinearGradientBrush x:Key="MidnightBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#0E1226" Offset="0" />
+        <GradientStop Color="#07080F" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="IconBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#A9B4FF" Offset="1" />
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="TextPrimary" Color="#F5F5F7" />
+    <SolidColorBrush x:Key="TextSecondary" Color="#A6A8BB" />
+    <SolidColorBrush x:Key="GlassBrush" Color="#CC181C36" />
+    <SolidColorBrush x:Key="GlassBorder" Color="#1FFFFFFF" />
+    <SolidColorBrush x:Key="FieldBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="ErrorBrush" Color="#FF7A72" />
+    <SolidColorBrush x:Key="ErrorTint" Color="#24FF453A" />
+
+    <ControlTemplate x:Key="PillTemplate" TargetType="Button">
+        <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+              BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters><Setter Target="Root.Opacity" Value="0.88" /></VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters><Setter Target="Root.Opacity" Value="0.7" /></VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters><Setter Target="Root.Opacity" Value="0.4" /></VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                              Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+    </ControlTemplate>
+
+    <Style x:Key="PillButton" TargetType="Button">
+        <Setter Property="Template" Value="{StaticResource PillTemplate}" />
+        <Setter Property="Background" Value="#FFFFFF" />
+        <Setter Property="Foreground" Value="#111111" />
+        <!-- Half of the button height: a very large radius is drawn as an ellipse by WinUI. -->
+        <Setter Property="CornerRadius" Value="26" />
+        <Setter Property="Padding" Value="24,15" />
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+
+    <Style x:Key="GhostPillButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+        <Setter Property="Background" Value="#1AFFFFFF" />
+        <Setter Property="Foreground" Value="#F5F5F7" />
+        <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+</ResourceDictionary>
