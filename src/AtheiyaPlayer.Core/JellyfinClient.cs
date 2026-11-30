@@ -1,0 +1,171 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+
+namespace AtheiyaPlayer.Core;
+
+/// <summary>
+/// Talks to the Jellyfin server at <c>http.BaseAddress</c>. JSON is read with JsonDocument and written with
+/// Utf8JsonWriter: the WinUI app disables reflection-based System.Text.Json.
+/// </summary>
+public sealed class JellyfinClient(HttpClient http, string deviceId)
+{
+    readonly Dictionary<string, (string? Primary, string? Backdrop)> images = new();
+
+    string ServerUrl => http.BaseAddress!.ToString().TrimEnd('/');
+
+    public JellyfinSession? Session { get; set; }
+
+    public async Task<string> GetServerNameAsync(CancellationToken ct)
+    {
+        using var d = await SendAsync(HttpMethod.Get, "/System/Info/Public", null, false, ct);
+        return d.RootElement.GetProperty("ServerName").GetString() ?? "";
+    }
+
+    public async Task<JellyfinSession> LoginAsync(string user, string password, CancellationToken ct)
+    {
+        var body = Json(w => { w.WriteString("Username", user); w.WriteString("Pw", password); });
+        using var d = await SendAsync(HttpMethod.Post, "/Users/AuthenticateByName", body, true, ct);
+        return ReadAuthentication(d);
+    }
+
+    public async Task<QuickConnectTicket> StartQuickConnectAsync(CancellationToken ct)
+    {
+        using var d = await SendAsync(HttpMethod.Post, "/QuickConnect/Initiate", null, false, ct);
+        return new QuickConnectTicket(d.RootElement.GetProperty("Code").GetString()!, d.RootElement.GetProperty("Secret").GetString()!);
+    }
+
+    /// <summary>Null while the user has not yet approved the code in Jellyfin web.</summary>
+    public async Task<JellyfinSession?> PollQuickConnectAsync(QuickConnectTicket ticket, CancellationToken ct)
+    {
+        using (var state = await SendAsync(HttpMethod.Get, "/QuickConnect/Connect?secret=" + Uri.EscapeDataString(ticket.Secret), null, false, ct))
+            if (!state.RootElement.GetProperty("Authenticated").GetBoolean()) return null;
+        var body = Json(w => w.WriteString("Secret", ticket.Secret));
+        using var d = await SendAsync(HttpMethod.Post, "/Users/AuthenticateWithQuickConnect", body, true, ct);
+        return ReadAuthentication(d);
+    }
+
+    public async Task<IReadOnlyList<MediaItem>> GetResumeAsync(CancellationToken ct)
+    {
+        var s = RequireSession();
+        using var d = await SendAsync(HttpMethod.Get,
+            $"/UserItems/Resume?userId={s.UserId}&limit=12&mediaTypes=Video&enableImageTypes=Primary,Backdrop", null, false, ct);
+        return d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadItem).ToList();
+    }
+
+    public async Task<IReadOnlyList<MediaItem>> GetLatestAsync(CancellationToken ct)
+    {
+        var s = RequireSession();
+        using var d = await SendAsync(HttpMethod.Get,
+            $"/Items/Latest?userId={s.UserId}&limit=16&includeItemTypes=Movie,Series&enableImageTypes=Primary,Backdrop", null, false, ct);
+        return d.RootElement.EnumerateArray().Select(ReadItem).ToList();
+    }
+
+    public async Task<ItemDetail> GetDetailAsync(string itemId, CancellationToken ct)
+    {
+        var s = RequireSession();
+        using var d = await SendAsync(HttpMethod.Get, $"/Items/{Uri.EscapeDataString(itemId)}?userId={s.UserId}", null, false, ct);
+        var e = d.RootElement;
+        var item = ReadItem(e);
+        var src = e.TryGetProperty("MediaSources", out var srcs) && srcs.GetArrayLength() > 0 ? srcs[0] : default;
+        var audio = new List<Track>();
+        var subs = new List<Track>();
+        string? video = null;
+        if (src.ValueKind == JsonValueKind.Object && src.TryGetProperty("MediaStreams", out var streams))
+            foreach (var st in streams.EnumerateArray())
+                switch (Str(st, "Type"))
+                {
+                    case "Video" when video is null: video = VideoLabel(st); break;
+                    case "Audio": audio.Add(ReadTrack(st)); break;
+                    case "Subtitle": subs.Add(ReadTrack(st)); break;
+                }
+        var ticks = e.TryGetProperty("RunTimeTicks", out var rt) && rt.ValueKind == JsonValueKind.Number ? rt.GetInt64() : (long?)null;
+        return new ItemDetail(
+            item.Id, item.Name, Str(e, "Overview"), item.Year, ticks is { } t ? (int)(t / 600_000_000) : null,
+            src.ValueKind == JsonValueKind.Object && src.TryGetProperty("SupportsDirectPlay", out var dp) && dp.ValueKind == JsonValueKind.True,
+            video, audio, subs, src.ValueKind == JsonValueKind.Object ? Str(src, "Id") ?? "" : "");
+    }
+
+    /// <summary>Null when the item (as last fetched) has no such image.</summary>
+    public Uri? ImageUrl(string itemId, ImageKind kind, int maxHeight)
+    {
+        if (!images.TryGetValue(itemId, out var tags)) return null;
+        var tag = kind == ImageKind.Primary ? tags.Primary : tags.Backdrop;
+        return tag is null ? null : new Uri($"{ServerUrl}/Items/{Uri.EscapeDataString(itemId)}/Images/{kind}?maxHeight={maxHeight}&tag={Uri.EscapeDataString(tag)}");
+    }
+
+    public Uri DirectPlayUrl(string itemId, string mediaSourceId)
+    {
+        var s = RequireSession();
+        return new Uri($"{ServerUrl}/Videos/{Uri.EscapeDataString(itemId)}/stream?static=true&mediaSourceId={Uri.EscapeDataString(mediaSourceId)}&api_key={Uri.EscapeDataString(s.AccessToken)}");
+    }
+
+    JellyfinSession RequireSession() => Session ?? throw new InvalidOperationException("Not signed in");
+
+    JellyfinSession ReadAuthentication(JsonDocument d)
+    {
+        var e = d.RootElement;
+        return Session = new JellyfinSession(ServerUrl, e.GetProperty("User").GetProperty("Id").GetString()!, e.GetProperty("AccessToken").GetString()!, deviceId);
+    }
+
+    MediaItem ReadItem(JsonElement e)
+    {
+        var id = Str(e, "Id")!;
+        string? primary = null, backdrop = null;
+        if (e.TryGetProperty("ImageTags", out var tags) && tags.ValueKind == JsonValueKind.Object && tags.TryGetProperty("Primary", out var p))
+            primary = p.GetString();
+        if (e.TryGetProperty("BackdropImageTags", out var bd) && bd.ValueKind == JsonValueKind.Array && bd.GetArrayLength() > 0)
+            backdrop = bd[0].GetString();
+        images[id] = (primary, backdrop);
+        var year = e.TryGetProperty("ProductionYear", out var y) && y.ValueKind == JsonValueKind.Number ? y.GetInt32().ToString() : null;
+        var pct = e.TryGetProperty("UserData", out var ud) && ud.TryGetProperty("PlayedPercentage", out var pp) && pp.ValueKind == JsonValueKind.Number ? pp.GetDouble() : (double?)null;
+        return new MediaItem(id, Str(e, "Name") ?? "", year, Str(e, "Type") ?? "", pct);
+    }
+
+    static Track ReadTrack(JsonElement st) => new(
+        st.GetProperty("Index").GetInt32(),
+        Str(st, "DisplayTitle") ?? Str(st, "Title") ?? Str(st, "Language") ?? $"Piste {st.GetProperty("Index").GetInt32()}",
+        st.TryGetProperty("IsDefault", out var d) && d.ValueKind == JsonValueKind.True);
+
+    static string VideoLabel(JsonElement st)
+    {
+        var codec = (Str(st, "Codec") ?? "").ToUpperInvariant();
+        var width = st.TryGetProperty("Width", out var w) && w.ValueKind == JsonValueKind.Number ? w.GetInt32() : 0;
+        var height = st.TryGetProperty("Height", out var h) && h.ValueKind == JsonValueKind.Number ? h.GetInt32() : 0;
+        var range = Str(st, "VideoRangeType");
+        var size = width >= 3800 ? "4K" : height > 0 ? height + "p" : "";
+        return string.Join(" ", new[] { codec, size, range is null or "SDR" ? "" : range }.Where(x => x.Length > 0));
+    }
+
+    static string? Str(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    static string Json(Action<Utf8JsonWriter> write)
+    {
+        using var ms = new MemoryStream();
+        using (var w = new Utf8JsonWriter(ms)) { w.WriteStartObject(); write(w); w.WriteEndObject(); }
+        return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    string AuthHeader() =>
+        $"MediaBrowser Client=\"Atheiya Player\", Device=\"Windows PC\", DeviceId=\"{deviceId}\", Version=\"0.1\"" +
+        (Session is { } s ? $", Token=\"{s.AccessToken}\"" : "");
+
+    async Task<JsonDocument> SendAsync(HttpMethod method, string pathAndQuery, string? jsonBody, bool signInCall, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(method, pathAndQuery);
+        req.Headers.TryAddWithoutValidation("Authorization", AuthHeader());
+        if (jsonBody is not null) req.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
+        HttpResponseMessage res;
+        try { res = await http.SendAsync(req, ct); }
+        catch (HttpRequestException e) { throw new ServerUnreachableException(e); }
+        catch (TaskCanceledException e) when (!ct.IsCancellationRequested) { throw new ServerUnreachableException(e); }
+        using (res)
+        {
+            if (res.StatusCode == HttpStatusCode.Unauthorized)
+                throw signInCall ? new LoginFailedException() : new SessionExpiredException();
+            res.EnsureSuccessStatusCode();
+            return await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        }
+    }
+}
