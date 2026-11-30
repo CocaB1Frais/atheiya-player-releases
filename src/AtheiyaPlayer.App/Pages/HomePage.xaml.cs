@@ -25,25 +25,24 @@ public sealed partial class HomePage : Page
         ResumeTitle.Text = Fr.HomeResume;
         NextUpTitle.Text = Fr.HomeNextUp;
         RetryButton.Content = Fr.Retry;
+        Loaded += (_, _) => { if (Navigation.Window is { } window) window.Activated += Window_Activated; };
+        Unloaded += (_, _) =>
+        {
+            // Also runs when a sign-out replaces the whole shell: stop listening and stop loading for a page nobody sees.
+            leaving.Cancel();
+            if (Navigation.Window is { } window) window.Activated -= Window_Activated;
+        };
     }
 
-    protected override async void OnNavigatedTo(NavigationEventArgs e)
-    {
-        if (Navigation.Window is { } window) window.Activated += Window_Activated;
-        await LoadAsync(soft: false);
-    }
+    protected override async void OnNavigatedTo(NavigationEventArgs e) => await LoadAsync(soft: false);
 
-    protected override void OnNavigatedFrom(NavigationEventArgs e)
-    {
-        leaving.Cancel();
-        if (Navigation.Window is { } window) window.Activated -= Window_Activated;
-    }
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => leaving.Cancel();
 
     /// <summary>Coming back to the window after a while: bring in what was added meanwhile, without hiding the page.</summary>
     void Window_Activated(object sender, WindowActivatedEventArgs e)
     {
         FrameMeter.Note($"home window {e.WindowActivationState} age={(DateTime.UtcNow - lastLoad).TotalSeconds:F0}s");
-        if (e.WindowActivationState == WindowActivationState.Deactivated || leaving.IsCancellationRequested) return;
+        if (e.WindowActivationState == WindowActivationState.Deactivated || leaving.IsCancellationRequested || !IsLoaded) return;
         if (DateTime.UtcNow - lastLoad > TimeSpan.FromSeconds(60)) _ = LoadAsync(soft: true);
     }
 
@@ -58,6 +57,8 @@ public sealed partial class HomePage : Page
 
     async Task LoadCoreAsync(bool soft)
     {
+        // Over the error or empty screen there is no hero to keep: reload the whole page.
+        if (soft && PageScroll.Visibility != Visibility.Visible) soft = false;
         if (!soft)
         {
             MessagePanel.Visibility = Visibility.Collapsed;
