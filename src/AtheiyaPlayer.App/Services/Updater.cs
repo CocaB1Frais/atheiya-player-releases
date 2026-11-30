@@ -10,7 +10,7 @@ namespace AtheiyaPlayer_App.Services;
 static class Updater
 {
     /// <summary>Where releases are published. Empty disables updates until the repository exists (docs/RELEASING.md).</summary>
-    const string GithubRepoUrl = "";
+    const string GithubRepoUrl = "https://github.com/CocaB1Frais/atheiya-player-releases";
 
     /// <summary>For tests: a folder or address holding the packed releases, replaces <see cref="GithubRepoUrl"/>.</summary>
     const string FeedOverrideVariable = "ATHEIYA_UPDATE_FEED";

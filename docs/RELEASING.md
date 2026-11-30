@@ -10,21 +10,23 @@ L'appli s'installe et se met à jour avec [Velopack](https://velopack.io). Un am
 
 ## Une fois, sur ton PC
 ```powershell
-dotnet tool install -g vpk --add-source https://api.nuget.org/v3/index.json
+dotnet tool install -g vpk --version 1.2.161 --add-source https://api.nuget.org/v3/index.json
+gh auth login
 ```
+`vpk` doit rester à la version de la bibliothèque Velopack du projet (1.2.161).
 
 ## À chaque version (exemple : 1.1.0)
 ```powershell
-dotnet publish src/AtheiyaPlayer.App -c Release -r win-x64 --self-contained -p:Version=1.1.0 -o publish/1.1.0
-vpk download github --repoUrl https://github.com/<proprietaire>/<depot> --outputDir Releases
-vpk pack --packId AtheiyaPlayerApp --packTitle "Atheiya Player" --packVersion 1.1.0 --packDir publish/1.1.0 --mainExe AtheiyaPlayer.App.exe --outputDir Releases
+.\scripts\release.ps1 -Version 1.1.0
 ```
-La deuxième commande récupère les versions déjà publiées pour que Velopack fabrique la petite mise à jour (delta). Ensuite, envoie le contenu de `Releases` dans une *Release* GitHub (`vpk upload github` ou à la main sur le site) : `Setup.exe`, les `.nupkg`, `releases.win.json` et `RELEASES`.
+Le script lance les tests (rien n'est publié s'ils échouent), fait une compilation propre, publie le dossier autonome, récupère les versions déjà en ligne pour fabriquer la petite mise à jour (moins d'1 Mo), puis envoie `Setup.exe`, les paquets et les index dans une Release du dépôt public d'installation (`CocaB1Frais/atheiya-player-releases`). Avec `-NoUpload`, il fabrique seulement le dossier `Releases`. Le numéro doit toujours augmenter.
+
+La toute première fois, le dépôt d'installation doit exister et contenir au moins un fichier (son README, `docs/releases-readme.md`), sinon `vpk download` n'a rien à lire.
 
 ## Brancher la mise à jour sur le dépôt
-Dans `src/AtheiyaPlayer.App/Services/Updater.cs`, la constante `GithubRepoUrl` est vide : **les mises à jour sont désactivées tant qu'elle l'est**. Mets-y l'adresse du dépôt qui porte les Releases.
+Dans `src/AtheiyaPlayer.App/Services/Updater.cs`, la constante `GithubRepoUrl` donne l'adresse du dépôt qui porte les Releases. Vide, **les mises à jour sont désactivées**.
 
-**Dépôt privé :** l'appli de tes amis ne peut pas lire une Release privée sans jeton, et un jeton glissé dans l'appli peut être extrait. Deux solutions : un second dépôt public qui ne contient que les fichiers des Releases (le code reste privé), ou héberger les fichiers de `Releases` sur un site à toi et utiliser `SimpleWebSource`.
+**Pourquoi deux dépôts :** l'appli de tes amis ne peut pas lire une Release privée sans jeton, et un jeton glissé dans l'appli peut être extrait. Le code reste donc dans un dépôt privé, et les fichiers d'installation sont dans un second dépôt public qui ne contient que les Releases.
 
 ## Tester une mise à jour sans rien publier
 Variable d'environnement `ATHEIYA_UPDATE_FEED` : un dossier ou une adresse qui contient les fichiers packés. L'appli doit avoir été **installée** avec `Setup.exe` (une version lancée depuis le code source ne se met jamais à jour).
