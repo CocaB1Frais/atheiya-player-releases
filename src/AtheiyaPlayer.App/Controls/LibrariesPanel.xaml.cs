@@ -15,8 +15,15 @@ public sealed partial class LibrariesPanel : UserControl
     public LibrariesPanel()
     {
         InitializeComponent();
-        Loaded += async (_, _) => await LoadAsync();
+        Loaded += async (_, _) =>
+        {
+            leaving = new CancellationTokenSource();
+            await LoadAsync();
+        };
+        Unloaded += (_, _) => leaving.Cancel(); // the menu closed: stop fetching pictures nobody sees
     }
+
+    CancellationTokenSource leaving = new();
 
     async Task LoadAsync()
     {
@@ -30,7 +37,28 @@ public sealed partial class LibrariesPanel : UserControl
         });
         Busy.Visibility = Visibility.Collapsed;
         if (!ok) return;
-        Tiles.ItemsSource = libs.Append(Navigation.FavoritesLibrary).Select(l => new LibraryTileVm(l)).ToList();
+        var tiles = libs.Append(Navigation.FavoritesLibrary).Select(l => new LibraryTileVm(l)).ToList();
+        Tiles.ItemsSource = tiles;
+        foreach (var tile in tiles) _ = LoadPictureAsync(tile, leaving.Token);
+    }
+
+    /// <summary>Draws a title at random in the library and shows its backdrop; a few draws, since not every title has one. Any failure keeps the gradient.</summary>
+    static async Task LoadPictureAsync(LibraryTileVm tile, CancellationToken ct)
+    {
+        try
+        {
+            var favorites = tile.Library.Id == Navigation.FavoritesLibrary.Id;
+            for (var attempt = 0; attempt < 3 && !ct.IsCancellationRequested; attempt++)
+            {
+                if (await AppServices.Client.GetRandomAsync(tile.Library, onlyUnplayed: false, onlyFavorites: favorites, ct) is not { } item) return; // empty library
+                if (AppServices.Client.ImageUrl(item.Id, ImageKind.Backdrop, 480) is not { } url) continue;
+                var path = await AppServices.Images.GetPathAsync(url, ct);
+                if (path is null || ct.IsCancellationRequested) return;
+                tile.Image = CardVm.Load(path, 168);
+                return;
+            }
+        }
+        catch (Exception) { /* cancelled, offline or refused: the gradient stays */ }
     }
 
     void Tile_Click(object sender, RoutedEventArgs e) => Chosen?.Invoke(((LibraryTileVm)((FrameworkElement)sender).Tag).Library);

@@ -12,6 +12,16 @@
             <Button Style="{StaticResource CardButton}" Click="Tile_Click" Tag="{x:Bind}" AutomationProperties.Name="{x:Bind Name}"
                     HorizontalAlignment="Stretch" ToolTipService.ToolTip="{x:Bind Name}">
                 <Grid Height="84" MinWidth="160" CornerRadius="16" Background="{x:Bind Background}">
+                    <!-- A random title's backdrop over the gradient, darkened toward the bottom so the name stays readable -->
+                    <Image Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />
+                    <Rectangle>
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#00050614" Offset="0.3" />
+                                <GradientStop Color="#D105061A" Offset="1" />
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
                     <TextBlock Text="{x:Bind Name}" Margin="14" VerticalAlignment="Bottom" FontWeight="SemiBold" FontSize="15"
                                Foreground="White" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2" />
                 </Grid>
