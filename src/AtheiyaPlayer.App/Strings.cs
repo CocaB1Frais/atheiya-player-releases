@@ -53,6 +53,12 @@ static class Fr
     public const string NoPlayableFile = "Ce titre n'a pas de fichier à lire directement. Les épisodes arrivent bientôt.";
     public const string RuntimeHoursMinutes = "{0} h {1:00}";
     public const string RuntimeMinutes = "{0} min";
+    public const string PlaybackFailed = "Lecture impossible";
+    public const string SkipBack = "Reculer de 10 secondes";
+    public const string SkipForward = "Avancer de 10 secondes";
+    public const string PlayPause = "Lecture ou pause";
+    public const string Fullscreen = "Plein écran";
+    public const string VolumeLabel = "Volume";
     public const string SignOut = "Se déconnecter";
     public const string ComingSoon = "bientôt disponible";
 }

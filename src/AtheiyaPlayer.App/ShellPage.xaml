@@ -10,7 +10,7 @@
         <Frame x:Name="ContentFrame" />
 
         <!-- Pill navigation (direction A). Sits under the 32 px title bar. -->
-        <Grid VerticalAlignment="Top" Margin="24,38,24,0">
+        <Grid x:Name="NavBar" VerticalAlignment="Top" Margin="24,38,24,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />

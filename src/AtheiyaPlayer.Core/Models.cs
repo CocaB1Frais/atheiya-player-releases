@@ -2,6 +2,8 @@ namespace AtheiyaPlayer.Core;
 
 public enum ImageKind { Primary, Backdrop }
 
+public enum PlaybackEvent { Start, Progress, Stop }
+
 public sealed record MediaItem(string Id, string Name, string? Year, string Kind, double? ResumePercent);
 
 public sealed record Track(int Index, string Label, bool IsDefault);

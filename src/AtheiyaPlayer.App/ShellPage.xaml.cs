@@ -27,6 +27,8 @@ public sealed partial class ShellPage : Page
         InitializeComponent();
         SignOutItem.Text = Fr.SignOut;
         Navigation.Content = ContentFrame;
+        // The player is full screen: no navigation bar over the picture.
+        ContentFrame.Navigated += (_, e) => NavBar.Visibility = e.SourcePageType == typeof(PlayerPage) ? Visibility.Collapsed : Visibility.Visible;
         for (var i = 0; i < Items.Length; i++)
         {
             var index = i;

@@ -10,6 +10,9 @@ static class Navigation
     /// <summary>The shell's content frame.</summary>
     public static Frame? Content { get; set; }
 
+    /// <summary>The main window (the player needs it for full screen).</summary>
+    public static Microsoft.UI.Xaml.Window? Window { get; set; }
+
     /// <summary>The token was refused: the app goes back to the sign-in screen.</summary>
     public static Action? SessionExpired { get; set; }
 

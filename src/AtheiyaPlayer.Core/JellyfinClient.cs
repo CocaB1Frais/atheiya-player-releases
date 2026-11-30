@@ -162,6 +162,13 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
 
     async Task<JsonDocument> SendAsync(HttpMethod method, string pathAndQuery, string? jsonBody, bool signInCall, CancellationToken ct)
     {
+        using var res = await SendCoreAsync(method, pathAndQuery, jsonBody, signInCall, ct);
+        return await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+    }
+
+    /// <summary>Sends the request and maps failures to our exceptions. The caller disposes the successful response.</summary>
+    async Task<HttpResponseMessage> SendCoreAsync(HttpMethod method, string pathAndQuery, string? jsonBody, bool signInCall, CancellationToken ct)
+    {
         using var req = new HttpRequestMessage(method, pathAndQuery);
         req.Headers.TryAddWithoutValidation("Authorization", AuthHeader());
         if (jsonBody is not null) req.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
@@ -169,12 +176,36 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         try { res = await http.SendAsync(req, ct); }
         catch (HttpRequestException e) { throw new ServerUnreachableException(e); }
         catch (TaskCanceledException e) when (!ct.IsCancellationRequested) { throw new ServerUnreachableException(e); }
-        using (res)
+        try
         {
             if (res.StatusCode == HttpStatusCode.Unauthorized)
                 throw signInCall ? new LoginFailedException() : new SessionExpiredException();
             res.EnsureSuccessStatusCode();
-            return await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return res;
         }
+        catch { res.Dispose(); throw; }
+    }
+
+    /// <summary>Tells the server what is playing (it drives "continue watching" and the activity list). Response has no body.</summary>
+    public async Task ReportPlaybackAsync(PlaybackEvent kind, string itemId, string mediaSourceId, long positionTicks, bool paused, CancellationToken ct)
+    {
+        RequireSession();
+        var path = kind switch
+        {
+            PlaybackEvent.Start => "/Sessions/Playing",
+            PlaybackEvent.Progress => "/Sessions/Playing/Progress",
+            _ => "/Sessions/Playing/Stopped",
+        };
+        var body = Json(w =>
+        {
+            w.WriteString("ItemId", itemId);
+            w.WriteString("MediaSourceId", mediaSourceId);
+            w.WriteNumber("PositionTicks", positionTicks);
+            if (kind == PlaybackEvent.Stop) return;
+            w.WriteBoolean("IsPaused", paused);
+            w.WriteBoolean("CanSeek", true);
+            w.WriteString("PlayMethod", "DirectPlay");
+        });
+        using var _ = await SendCoreAsync(HttpMethod.Post, path, body, false, ct);
     }
 }

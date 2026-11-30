@@ -75,15 +75,17 @@ public sealed partial class DetailPage : Page
         PosterPlaceholder.Fill = placeholder;
     }
 
-    // ComboBoxItem (Content = label, Tag = stream index) rather than a bound class: no reflection needed.
+    // ComboBoxItem (Content = label, Tag = position in the list) rather than a bound class: no reflection needed.
+    // The player maps the position to LibVLC's track of the same rank.
     static void Fill(ComboBox box, IReadOnlyList<Track> tracks, bool withNone)
     {
         box.Items.Clear();
         if (withNone) box.Items.Add(new ComboBoxItem { Content = Fr.NoSubtitles, Tag = null });
-        foreach (var t in tracks) box.Items.Add(new ComboBoxItem { Content = t.Label, Tag = t.Index });
-        box.Visibility = box.Items.Count > (withNone ? 1 : 0) || !withNone && box.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        var def = tracks.FirstOrDefault(t => t.IsDefault) ?? (withNone ? null : tracks.FirstOrDefault());
-        box.SelectedIndex = def is null ? 0 : tracks.ToList().IndexOf(def) + (withNone ? 1 : 0);
+        for (var i = 0; i < tracks.Count; i++) box.Items.Add(new ComboBoxItem { Content = tracks[i].Label, Tag = i });
+        box.Visibility = tracks.Count > 0 ? Visibility.Visible : Visibility.Collapsed; // nothing to choose: hide it
+        var def = tracks.ToList().FindIndex(t => t.IsDefault);
+        if (def < 0 && !withNone && tracks.Count > 0) def = 0;
+        box.SelectedIndex = def < 0 ? 0 : def + (withNone ? 1 : 0);
     }
 
     static string? Runtime(int? minutes) => minutes switch
