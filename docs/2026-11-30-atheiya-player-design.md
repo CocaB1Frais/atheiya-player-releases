@@ -151,3 +151,34 @@ outil d'installeur et de mise à jour, format de stockage des téléchargements,
 
 - Adresse de son Seerr / Jellyseerr et de son Plex (plus tard, avant l'étape 4).
 - Nom définitif de l'app.
+
+## Évolutions après les premiers essais (2026-11-30, soir)
+
+Willy a essayé l'app sur ses vraies données (connexion Atheiya, accueil, fiche, lecture : tout marche) et a demandé des
+changements. Propositions visuelles validées une par une : https://claude.ai/artifact/JKzx7xtFVNMmAHbTtmYuSk
+
+**Ce qui change par rapport au design de départ**
+
+- **Bibliothèques.** L'app montre toutes les bibliothèques du Jellyfin de Willy (Films, Séries TV, Anime, Dessin Anime, Films
+  Animation, Films Animation Japonais, Documentaires, …) lues sur le serveur, pas une liste fixe. Musique reste hors périmètre.
+  Le bouton « Atheiya » de Jellyfin web est son accueil : l'app garde « Accueil ».
+- **Navigation (choix N3).** Barre en pilule : Accueil, Bibliothèques ▾, Demandes, Téléchargements, plus loupe et avatar. « Bibliothèques »
+  ouvre un panneau de tuiles (une par bibliothèque, plus Favoris).
+- **Page bibliothèque.** Grille d'affiches qui remplit la largeur, filtres (genre, non vus, favoris), tri, index A à Z.
+- **Accueil.** Reprendre la lecture, puis « Derniers ajouts » pour chaque bibliothèque.
+- **Fiche film (choix A, page complète qui défile).** Occupe toute la largeur et reprend les infos de Jellyfin web : titre original, accroche,
+  notes (publique et presse), classification, heure de fin, langues, étiquettes, réalisateur, scénariste, studios, genres, liens IMDb et
+  TMDB, distribution avec photos, titres similaires. Boutons : Lecture ou Reprendre, Recommencer, Marquer vu, Favori, plus. Plus de
+  cadre coupé : la mise en page s'adapte à la largeur de la fenêtre.
+- **Série (choix A, liste d'épisodes).** Saisons en pastilles, une ligne par épisode (vignette, progression, résumé, durée), « Reprendre S2 · É4 ».
+- **Qualité pendant la lecture (remplace « original seulement »).** Menu réglages du lecteur : Qualité, Audio, Sous-titres. Qualités : Auto,
+  Original (Direct Play, sans conversion), 1080p, 720p, 480p. Les qualités inférieures font convertir la vidéo par le serveur (flux HLS) et
+  relancent l'image à la même seconde. Un sous-titre choisi pendant une conversion est incrusté dans l'image.
+  Risque : on ne sait pas encore si le serveur de Willy sait convertir. À vérifier avant le reste du lecteur.
+- **Ajouts.** Favoris, marquer vu ou non vu (fiche et affiches), recherche (loupe).
+- **Animation.** Au redimensionnement de la fenêtre, les affiches glissent vers leur nouvelle place (environ 350 ms), sans animation si le
+  système demande moins de mouvement.
+
+**Toujours hors périmètre** : musique, mini-lecteur et téléchargements (plan suivant), Seerr, Plex, installeur.
+
+**Plan** : `docs/superpowers/plans/2026-11-30-atheiya-player-browse.md`.
