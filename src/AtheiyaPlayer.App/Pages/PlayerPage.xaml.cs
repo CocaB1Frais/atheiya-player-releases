@@ -205,6 +205,7 @@ public sealed partial class PlayerPage : Page
     void Report()
     {
         lastReport = DateTime.Now;
+        if (media?.Statistics is { } st) FrameMeter.Note($"video displayed={st.DisplayedPictures} lost={st.LostPictures} decoded={st.DecodedVideo}");
         if (player is not null) _ = reporter?.ProgressAsync(TimeSpan.FromMilliseconds(lastPositionMs).Ticks, !player.IsPlaying, leaving.Token);
     }
 
