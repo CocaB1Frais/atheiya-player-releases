@@ -30,6 +30,7 @@
                     <FontIcon Glyph="&#xE77B;" FontSize="18" />
                     <Button.Flyout>
                         <MenuFlyout>
+                            <ToggleMenuFlyoutItem x:Name="AnimationsItem" Click="Animations_Click" />
                             <MenuFlyoutItem x:Name="SignOutItem" Click="SignOut_Click">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE7E8;" />

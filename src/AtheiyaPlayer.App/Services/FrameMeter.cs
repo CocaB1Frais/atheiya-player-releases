@@ -9,10 +9,18 @@ namespace AtheiyaPlayer_App.Services;
 /// </summary>
 static class FrameMeter
 {
+    static readonly string path = Path.Combine(AppServices.DataDir, "perf.log");
+    static readonly bool enabled = Environment.GetEnvironmentVariable("ATHEIYA_PERF") == "1";
+
+    /// <summary>Adds a labelled line to the log (page loads, counts); does nothing unless ATHEIYA_PERF is 1.</summary>
+    public static void Note(string text)
+    {
+        if (enabled) File.AppendAllText(path, $"{DateTime.Now:HH:mm:ss.fff} note {text}\n");
+    }
+
     public static void StartIfRequested()
     {
-        if (Environment.GetEnvironmentVariable("ATHEIYA_PERF") != "1") return;
-        var path = Path.Combine(AppServices.DataDir, "perf.log");
+        if (!enabled) return;
         File.WriteAllText(path, "");
         var clock = Stopwatch.StartNew();
         double windowStart = 0, last = 0, worst = 0;

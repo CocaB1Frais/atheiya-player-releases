@@ -64,6 +64,19 @@ static class Fr
     public const string Search = "Rechercher";
     public const string Account = "Compte";
     public const string LibrariesNone = "Aucune bibliothèque à afficher.";
+    public const string TitleCountOne = "1 titre";
+    public const string TitleCountMany = "{0} titres";
+    public const string FilterGenre = "Genre";
+    public const string AllGenres = "Tous les genres";
+    public const string FilterUnplayed = "Non vus";
+    public const string FilterFavorites = "Favoris";
+    public const string SortBy = "Trier : {0}";
+    public const string SortRecent = "Ajoutés récemment";
+    public const string SortTitle = "Titre";
+    public const string SortYear = "Année";
+    public const string SortRating = "Note";
+    public const string NoTitles = "Aucun titre";
+    public const string AnimationsLabel = "Animations";
     public const string SignOut = "Se déconnecter";
     public const string ComingSoon = "bientôt disponible";
 }

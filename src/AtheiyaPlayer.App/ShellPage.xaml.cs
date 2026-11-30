@@ -22,6 +22,8 @@ public sealed partial class ShellPage : Page
     {
         InitializeComponent();
         SignOutItem.Text = Fr.SignOut;
+        AnimationsItem.Text = Fr.AnimationsLabel;
+        AnimationsItem.IsChecked = Animations.Enabled;
         AutomationProperties.SetName(SearchButton, Fr.Search);
         AutomationProperties.SetName(AvatarButton, Fr.Account);
         Navigation.Content = ContentFrame;
@@ -75,6 +77,8 @@ public sealed partial class ShellPage : Page
     void ShowLibrary(Library library) => ShowPage(Section.Libraries, typeof(LibraryPage), library);
 
     void Search_Click(object sender, RoutedEventArgs e) => Navigation.OpenSearch();
+
+    void Animations_Click(object sender, RoutedEventArgs e) => Animations.SetEnabled(AnimationsItem.IsChecked);
 
     void SignOut_Click(object sender, RoutedEventArgs e) => Navigation.SignOutRequested?.Invoke();
 }

@@ -20,7 +20,7 @@
 - Toute page ouverte par `Frame.Navigate` a son fichier XAML (une page sans XAML fait planter l'app).
 - Tout JSON est lu avec `JsonDocument` et écrit avec `Utf8JsonWriter` (pas de sérialiseur par réflexion).
 - Un `VideoView` se crée dans le code, jamais dans le XAML.
-- Les animations respectent « réduire les animations » de Windows (aucun mouvement dans ce cas).
+- Les animations de l'app sont activées par défaut et se coupent dans le menu du compte. Elles ne suivent pas « Afficher les animations » de Windows, désactivé sur le PC de Willy qui a demandé de la douceur.
 - Un défaut visible sur une capture de Willy (cadre coupé, espace vide) est un défaut du plan : vérifier chaque page à plusieurs largeurs de fenêtre (900, 1280, 1920 px).
 
 ## Review Focus

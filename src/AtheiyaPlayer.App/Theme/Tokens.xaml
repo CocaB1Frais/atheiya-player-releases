@@ -85,6 +85,19 @@
         <Setter Property="Foreground" Value="#F5F5F7" />
     </Style>
 
+    <!-- A filter or sort chip. The page sets Background and Foreground to show it is on. -->
+    <Style x:Key="ChipButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+        <Setter Property="Background" Value="#14FFFFFF" />
+        <Setter Property="Foreground" Value="#D0D2E6" />
+        <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="Padding" Value="16,7" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
     <Style x:Key="GhostPillButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
         <Setter Property="Background" Value="#1AFFFFFF" />
         <Setter Property="Foreground" Value="#F5F5F7" />
