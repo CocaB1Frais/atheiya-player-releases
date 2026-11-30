@@ -30,6 +30,9 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        // A crash leaves its reason next to the app's other data, instead of vanishing silently.
+        UnhandledException += (_, e) => File.AppendAllText(
+            System.IO.Path.Combine(Services.AppServices.DataDir, "crash.log"), $"{DateTime.Now:s} {e.Exception}\n\n");
     }
 
     /// <summary>

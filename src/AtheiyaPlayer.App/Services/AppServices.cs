@@ -12,6 +12,15 @@ static class AppServices
 
     public static readonly JellyfinClient Client;
     public static readonly AuthService Auth;
+    public static readonly ImageCache Images;
+
+    /// <summary>Forgets the session, and the Atheiya sign-in kept by the browser profile (else the next sign-in is automatic).</summary>
+    public static void SignOut()
+    {
+        Auth.SignOut();
+        try { Directory.Delete(Path.Combine(DataDir, "webview"), true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* not created, or still in use: harmless */ }
+    }
 
     static AppServices()
     {
@@ -21,5 +30,6 @@ static class AppServices
         var deviceId = File.ReadAllText(deviceIdFile).Trim();
         Client = new JellyfinClient(new HttpClient { BaseAddress = new Uri(ServerUrl), Timeout = TimeSpan.FromSeconds(20) }, deviceId);
         Auth = new AuthService(Client, new CredentialStore(ServerUrl, deviceId));
+        Images = new ImageCache(new HttpClient { Timeout = TimeSpan.FromSeconds(20) }, Path.Combine(DataDir, "images"));
     }
 }

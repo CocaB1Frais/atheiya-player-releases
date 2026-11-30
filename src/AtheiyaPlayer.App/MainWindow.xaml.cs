@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using AtheiyaPlayer.Core;
 using AtheiyaPlayer_App.Pages;
 using AtheiyaPlayer_App.Services;
@@ -8,12 +9,16 @@ namespace AtheiyaPlayer_App;
 
 public sealed partial class MainWindow : Window
 {
+    bool startupRecorded;
+
     public MainWindow()
     {
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon("Assets/AppIcon.ico");
+        Navigation.SessionExpired = SignOutAndShowLogin;
+        Navigation.SignOutRequested = SignOutAndShowLogin;
         _ = StartAsync();
     }
 
@@ -22,23 +27,48 @@ public sealed partial class MainWindow : Window
         try
         {
             if (await AppServices.Auth.RestoreAsync(CancellationToken.None) is null) ShowLogin();
-            else ShowSignedIn();
+            else ShowShell();
         }
-        catch (ServerUnreachableException) { ShowMessage(Fr.ServerUnreachable); }
+        catch (ServerUnreachableException) { ShowUnreachable(); }
+    }
+
+    void SignOutAndShowLogin()
+    {
+        AppServices.SignOut();
+        ShowLogin();
     }
 
     void ShowLogin()
     {
         var page = new LoginPage();
-        page.SignedIn += ShowSignedIn;
-        RootFrame.Content = page;
+        page.SignedIn += ShowShell;
+        Show(page);
     }
 
-    // Placeholder until the shell and the home page exist (plan task 6 and 7).
-    void ShowSignedIn() => ShowMessage(Fr.SignedInAs);
+    void ShowShell() => Show(new ShellPage());
 
-    void ShowMessage(string text) => RootFrame.Content = new TextBlock
+    // Review focus: server down at launch gives a clear message and a Retry button, never an empty window.
+    void ShowUnreachable()
     {
-        Text = text, FontSize = 24, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-    };
+        var retry = new Button { Content = Fr.Retry, Style = (Style)Application.Current.Resources["PillButton"], HorizontalAlignment = HorizontalAlignment.Center, Width = 200 };
+        retry.Click += (_, _) => _ = StartAsync();
+        Show(new StackPanel
+        {
+            Spacing = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Children = { new TextBlock { Text = Fr.ServerUnreachable, FontSize = 22, HorizontalAlignment = HorizontalAlignment.Center }, retry },
+        });
+    }
+
+    void Show(FrameworkElement view)
+    {
+        RootFrame.Content = view;
+        if (startupRecorded) return;
+        startupRecorded = true;
+        // Cold-start measure (design target: under 2 s): process start to first page loaded.
+        view.Loaded += (_, _) =>
+        {
+            var ms = (DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds;
+            File.AppendAllText(Path.Combine(AppServices.DataDir, "startup-ms.txt"), $"{DateTime.Now:s} {ms:F0}\n");
+        };
+    }
 }

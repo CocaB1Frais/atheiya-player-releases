@@ -13,3 +13,13 @@
 - L'exécutable se lance : `src/AtheiyaPlayer.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/AtheiyaPlayer.App.exe`.
   Fenêtre vide, répond, 128 Mo de mémoire (référence de départ).
 - Les Build Tools de Visual Studio 2022 sont installés. Je n'ai pas vérifié si le build marche sans eux.
+
+## Mesures et pièges de la tâche 6 (2026-11-30)
+
+- Démarrage jusqu'à la première page affichée (fichier `%LOCALAPPDATA%\AtheiyaPlayer\startup-ms.txt`, écrit à chaque
+  lancement) : 979 ms au premier lancement après un build, 366 et 387 ms ensuite (à chaud). Cible du design : moins de 2 s.
+  Le vrai démarrage « à froid » (après un redémarrage de Windows) n'est pas mesuré.
+- Une page affichée par `Frame.Navigate` doit avoir son fichier XAML. Une page écrite seulement en C# fait planter l'app
+  (violation d'accès native) au premier clic. Les plantages gérés par WinUI sont écrits dans
+  `%LOCALAPPDATA%\AtheiyaPlayer\crash.log`.
+- `Path` est ambigu dans les fichiers qui importent `Microsoft.UI.Xaml.Shapes` : écrire `System.IO.Path`.

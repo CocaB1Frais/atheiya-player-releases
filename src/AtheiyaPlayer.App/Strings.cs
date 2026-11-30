@@ -23,7 +23,14 @@ static class Fr
     public const string CodeHelp = "Ouvre Jellyfin dans ton navigateur, connecte-toi, puis menu Quick Connect.";
     public const string Cancel = "Annuler";
 
-    public const string SignedInAs = "Connecté";
     public const string ServerUnreachable = "Impossible de joindre le serveur.";
     public const string Retry = "Réessayer";
+
+    public const string NavHome = "Accueil";
+    public const string NavMovies = "Films";
+    public const string NavSeries = "Séries";
+    public const string NavRequests = "Demandes";
+    public const string NavDownloads = "Téléchargements";
+    public const string SignOut = "Se déconnecter";
+    public const string ComingSoon = "bientôt disponible";
 }
