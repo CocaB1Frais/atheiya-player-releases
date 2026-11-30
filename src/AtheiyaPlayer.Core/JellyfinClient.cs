@@ -12,9 +12,18 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
 {
     readonly Dictionary<string, (string? Primary, string? Backdrop)> images = new();
 
-    string ServerUrl => http.BaseAddress!.ToString().TrimEnd('/');
+    public string ServerUrl => http.BaseAddress!.ToString().TrimEnd('/');
+
+    public string DeviceId => deviceId;
 
     public JellyfinSession? Session { get; set; }
+
+    /// <summary>Throws SessionExpiredException when the current token is no longer accepted.</summary>
+    public async Task ValidateSessionAsync(CancellationToken ct)
+    {
+        RequireSession();
+        using var _ = await SendAsync(HttpMethod.Get, "/Users/Me", null, false, ct);
+    }
 
     public async Task<string> GetServerNameAsync(CancellationToken ct)
     {

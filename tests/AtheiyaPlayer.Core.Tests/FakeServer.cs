@@ -17,12 +17,25 @@ sealed class FakeServer : HttpMessageHandler
         return this;
     }
 
+    /// <summary>Answers each call with the next JSON, repeating the last one.</summary>
+    public FakeServer Sequence(string method, string path, params string[] jsons)
+    {
+        var i = 0;
+        sequences[method + " " + path] = () => jsons[Math.Min(i++, jsons.Length - 1)];
+        return this;
+    }
+
+    readonly Dictionary<string, Func<string>> sequences = new();
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         if (Refuse) throw new HttpRequestException("connection refused");
         Requests.Add(request);
         Bodies.Add(request.Content is null ? "" : await request.Content.ReadAsStringAsync(ct));
-        if (!routes.TryGetValue(request.Method.Method + " " + request.RequestUri!.AbsolutePath, out var r))
+        var key = request.Method.Method + " " + request.RequestUri!.AbsolutePath;
+        if (sequences.TryGetValue(key, out var next))
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(next(), Encoding.UTF8, "application/json") };
+        if (!routes.TryGetValue(key, out var r))
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         return new HttpResponseMessage(r.Status) { Content = new StringContent(r.Json, Encoding.UTF8, "application/json") };
     }
