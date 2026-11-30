@@ -55,6 +55,41 @@ public class LibraryTests
     }
 
     [Fact]
+    public async Task GetRandomAsync_asks_for_one_random_title_of_the_library()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[{"Id":"m7","Name":"Hasard","Type":"Movie"}],"TotalRecordCount":346}"""));
+
+        var item = await client.GetRandomAsync(new Library("l1", "Films", "movies"), onlyUnplayed: true, onlyFavorites: false, CancellationToken.None);
+
+        Assert.Equal("m7", item!.Id);
+        var q = Query(server);
+        Assert.Contains("sortBy=Random", q);
+        Assert.Contains("limit=1", q);
+        Assert.Contains("parentId=l1", q);
+        Assert.Contains("includeItemTypes=Movie", q);
+        Assert.Contains("filters=IsUnplayed", q);
+    }
+
+    [Fact]
+    public async Task GetRandomAsync_returns_null_for_an_empty_library()
+    {
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[],"TotalRecordCount":0}"""));
+
+        Assert.Null(await client.GetRandomAsync(new Library("l1", "Films", "movies"), false, false, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetRandomAsync_in_favorites_ignores_the_library_and_keeps_favorites_only()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[],"TotalRecordCount":0}"""));
+
+        await client.GetRandomAsync(new Library("favorites", "Favoris", ""), false, onlyFavorites: true, CancellationToken.None);
+
+        Assert.DoesNotContain("parentId", Query(server));
+        Assert.Contains("filters=IsFavorite", Query(server));
+    }
+
+    [Fact]
     public async Task GetItemsAsync_sends_paging_sort_and_filters()
     {
         var (client, server) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[],"TotalRecordCount":0}"""));
