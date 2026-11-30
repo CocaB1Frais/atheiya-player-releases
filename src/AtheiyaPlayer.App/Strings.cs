@@ -40,6 +40,19 @@ static class Fr
     public const string KindSeries = "Série";
     public const string KindEpisode = "Épisode";
     public const string WatchedPercent = "{0} % regardé";
+    public const string DirectPlay = "Direct Play";
+    public const string Download = "Télécharger";
+    public const string MyList = "Ma liste";
+    public const string Audio = "Audio";
+    public const string Subtitles = "Sous-titres";
+    public const string NoSubtitles = "Aucun";
+    public const string Quality = "Qualité";
+    public const string QualityOriginal = "Originale";
+    public const string Back = "Retour";
+    public const string Resume = "Reprendre";
+    public const string NoPlayableFile = "Ce titre n'a pas de fichier à lire directement. Les épisodes arrivent bientôt.";
+    public const string RuntimeHoursMinutes = "{0} h {1:00}";
+    public const string RuntimeMinutes = "{0} min";
     public const string SignOut = "Se déconnecter";
     public const string ComingSoon = "bientôt disponible";
 }

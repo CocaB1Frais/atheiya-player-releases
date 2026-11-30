@@ -92,7 +92,7 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         return new ItemDetail(
             item.Id, item.Name, Str(e, "Overview"), item.Year, ticks is { } t ? (int)(t / 600_000_000) : null,
             src.ValueKind == JsonValueKind.Object && src.TryGetProperty("SupportsDirectPlay", out var dp) && dp.ValueKind == JsonValueKind.True,
-            video, audio, subs, src.ValueKind == JsonValueKind.Object ? Str(src, "Id") ?? "" : "");
+            video, audio, subs, src.ValueKind == JsonValueKind.Object ? Str(src, "Id") ?? "" : "", item.ResumePercent);
     }
 
     /// <summary>Null when the item (as last fetched) has no such image.</summary>

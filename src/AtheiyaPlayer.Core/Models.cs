@@ -9,6 +9,6 @@ public sealed record Track(int Index, string Label, bool IsDefault);
 public sealed record ItemDetail(
     string Id, string Name, string? Overview, string? Year, int? RuntimeMinutes,
     bool DirectPlayable, string? Video, IReadOnlyList<Track> Audio, IReadOnlyList<Track> Subtitles,
-    string MediaSourceId);
+    string MediaSourceId, double? ResumePercent);
 
 public sealed record QuickConnectTicket(string Code, string Secret);

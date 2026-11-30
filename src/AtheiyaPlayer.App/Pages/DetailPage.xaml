@@ -4,7 +4,81 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     FontFamily="{StaticResource AppFont}">
-    <!-- Placeholder: the real detail page is plan task 8. -->
-    <TextBlock x:Name="Message" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"
-               Foreground="{StaticResource TextSecondary}" />
+
+    <Grid>
+        <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <Grid MinHeight="720">
+                <Rectangle x:Name="BackdropPlaceholder" Height="440" VerticalAlignment="Top" />
+                <Image x:Name="BackdropImage" Height="440" VerticalAlignment="Top" Stretch="UniformToFill" />
+                <Rectangle Height="440" VerticalAlignment="Top">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#33000000" Offset="0" />
+                            <GradientStop Color="#FF0A0C17" Offset="0.96" />
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+
+                <StackPanel Orientation="Horizontal" Spacing="36" Margin="56,110,56,48" VerticalAlignment="Top">
+                    <Grid Width="230" Height="345" CornerRadius="16" VerticalAlignment="Top">
+                        <Rectangle x:Name="PosterPlaceholder" />
+                        <Image x:Name="PosterImage" Stretch="UniformToFill" />
+                    </Grid>
+
+                    <StackPanel Spacing="12" MaxWidth="720" Padding="0,30,0,0">
+                        <TextBlock x:Name="TitleText" FontSize="46" FontWeight="Bold" TextWrapping="Wrap" Foreground="White" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock x:Name="MetaText" VerticalAlignment="Center" Foreground="#E6FFFFFF" />
+                            <Border x:Name="DirectBadge" CornerRadius="12" Padding="10,3" Background="#14FFFFFF" BorderBrush="{StaticResource GlassBorder}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="7" Height="7" Fill="#30D158" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="DirectBadgeText" FontSize="12" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="VideoBadge" CornerRadius="12" Padding="10,3" Background="#14FFFFFF" BorderBrush="{StaticResource GlassBorder}" BorderThickness="1">
+                                <TextBlock x:Name="VideoBadgeText" FontSize="12" FontWeight="SemiBold" />
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4">
+                            <Button x:Name="PlayButton" Style="{StaticResource PillButton}" MinWidth="170" Click="Play_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE768;" FontSize="16" />
+                                    <TextBlock x:Name="PlayLabel" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="DownloadButton" Style="{StaticResource GhostPillButton}" IsEnabled="False" />
+                            <Button x:Name="MyListButton" Style="{StaticResource GhostPillButton}" IsEnabled="False" />
+                        </StackPanel>
+
+                        <TextBlock x:Name="OverviewText" TextWrapping="Wrap" MaxWidth="620" FontSize="15" Foreground="{StaticResource TextPrimary}" Opacity="0.9" />
+                        <TextBlock x:Name="NoteText" TextWrapping="Wrap" MaxWidth="620" FontSize="13" Foreground="{StaticResource TextSecondary}" Visibility="Collapsed" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
+                            <ComboBox x:Name="AudioBox" MinWidth="200" CornerRadius="14" />
+                            <ComboBox x:Name="SubtitleBox" MinWidth="200" CornerRadius="14" />
+                            <Border CornerRadius="14" Padding="14,8" Background="#14FFFFFF" BorderBrush="{StaticResource GlassBorder}" BorderThickness="1" VerticalAlignment="Bottom">
+                                <StackPanel>
+                                    <TextBlock x:Name="QualityLabel" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                                    <TextBlock x:Name="QualityValue" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <ProgressRing x:Name="Busy" IsActive="True" Width="40" Height="40" HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+        <StackPanel x:Name="MessagePanel" Spacing="16" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock x:Name="MessageText" FontSize="20" TextAlignment="Center" Foreground="{StaticResource TextSecondary}" />
+            <Button x:Name="RetryButton" Style="{StaticResource PillButton}" HorizontalAlignment="Center" MinWidth="200" Click="Retry_Click" />
+        </StackPanel>
+
+        <Button x:Name="BackButton" Style="{StaticResource GhostPillButton}" Width="44" Height="44" Padding="0" CornerRadius="22"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,44,0,0" Click="Back_Click">
+            <FontIcon Glyph="&#xE72B;" FontSize="16" />
+        </Button>
+    </Grid>
 </Page>

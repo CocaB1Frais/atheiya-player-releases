@@ -139,6 +139,20 @@ public class JellyfinClientTests
     }
 
     [Fact]
+    public async Task GetDetailAsync_reads_resume_percent_and_handles_an_item_without_media_sources()
+    {
+        var (client, _) = await SignedIn(s => s
+            .On("GET", "/Items/i4", """{"Id":"i4","Name":"Reprise","Type":"Movie","UserData":{"PlayedPercentage":37.5},"ImageTags":{},"BackdropImageTags":[]}"""));
+
+        var d = await client.GetDetailAsync("i4", CancellationToken.None);
+
+        Assert.Equal(37.5, d.ResumePercent);
+        Assert.False(d.DirectPlayable);
+        Assert.Equal("", d.MediaSourceId);
+        Assert.Empty(d.Audio);
+    }
+
+    [Fact]
     public async Task PollQuickConnectAsync_returns_null_until_authenticated()
     {
         var server = new FakeServer()
