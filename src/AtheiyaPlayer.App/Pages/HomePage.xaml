@@ -87,6 +87,16 @@
                         </muxc:ItemsRepeater>
                     </ScrollViewer>
 
+                    <!-- Next episode of each series being watched, hidden when there is none -->
+                    <TextBlock x:Name="NextUpTitle" Visibility="Collapsed" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                    <ScrollViewer x:Name="NextUpScroll" Visibility="Collapsed" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                        <muxc:ItemsRepeater x:Name="NextUpRepeater" ItemTemplate="{StaticResource LandscapeCard}">
+                            <muxc:ItemsRepeater.Layout>
+                                <muxc:StackLayout Orientation="Horizontal" Spacing="16" />
+                            </muxc:ItemsRepeater.Layout>
+                        </muxc:ItemsRepeater>
+                    </ScrollViewer>
+
                     <!-- One "Derniers ajouts" row per library, added from code as each answer arrives -->
                     <StackPanel x:Name="LibraryRows" Spacing="14" />
                 </StackPanel>

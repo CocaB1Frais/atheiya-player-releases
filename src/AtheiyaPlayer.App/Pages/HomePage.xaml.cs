@@ -13,7 +13,8 @@ public sealed partial class HomePage : Page
 
     readonly CancellationTokenSource leaving = new();
     MediaItem? heroItem;
-    bool heroShown;
+    bool heroShown, loading;
+    DateTime lastLoad = DateTime.MinValue;
 
     public HomePage()
     {
@@ -22,38 +23,91 @@ public sealed partial class HomePage : Page
         HeroPlayLabel.Text = Fr.Play;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(HeroPlay, Fr.Play);
         ResumeTitle.Text = Fr.HomeResume;
+        NextUpTitle.Text = Fr.HomeNextUp;
         RetryButton.Content = Fr.Retry;
     }
 
-    protected override async void OnNavigatedTo(NavigationEventArgs e) => await LoadAsync();
-
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => leaving.Cancel();
-
-    async Task LoadAsync()
+    protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
-        MessagePanel.Visibility = Visibility.Collapsed;
-        PageScroll.Visibility = Visibility.Collapsed;
-        Busy.Visibility = Visibility.Visible;
-        LibraryRows.Children.Clear();
-        heroShown = false;
+        if (Navigation.Window is { } window) window.Activated += Window_Activated;
+        await LoadAsync(soft: false);
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        leaving.Cancel();
+        if (Navigation.Window is { } window) window.Activated -= Window_Activated;
+    }
+
+    /// <summary>Coming back to the window after a while: bring in what was added meanwhile, without hiding the page.</summary>
+    void Window_Activated(object sender, WindowActivatedEventArgs e)
+    {
+        FrameMeter.Note($"home window {e.WindowActivationState} age={(DateTime.UtcNow - lastLoad).TotalSeconds:F0}s");
+        if (e.WindowActivationState == WindowActivationState.Deactivated || leaving.IsCancellationRequested) return;
+        if (DateTime.UtcNow - lastLoad > TimeSpan.FromSeconds(60)) _ = LoadAsync(soft: true);
+    }
+
+    /// <summary>One load at a time. A soft load (refresh) keeps the page on screen and swaps the rows when they are ready.</summary>
+    async Task LoadAsync(bool soft)
+    {
+        if (loading) return;
+        loading = true;
+        try { await LoadCoreAsync(soft); }
+        finally { loading = false; lastLoad = DateTime.UtcNow; }
+    }
+
+    async Task LoadCoreAsync(bool soft)
+    {
+        if (!soft)
+        {
+            MessagePanel.Visibility = Visibility.Collapsed;
+            PageScroll.Visibility = Visibility.Collapsed;
+            Busy.Visibility = Visibility.Visible;
+            LibraryRows.Children.Clear();
+            heroShown = false;
+        }
 
         IReadOnlyList<MediaItem> resume = [];
-        if (!await Navigation.RunAsync(async () => resume = await AppServices.Client.GetResumeAsync(leaving.Token), text => ShowMessage(text, retry: true))) return;
+        if (!await Navigation.RunAsync(async () => resume = await AppServices.Client.GetResumeAsync(leaving.Token), text => { if (!soft) ShowMessage(text, retry: true); })) return;
         if (leaving.IsCancellationRequested) return;
 
         var resumeCards = resume.Select(i => new CardVm(i)).ToList();
         ResumeTitle.Visibility = ResumeScroll.Visibility = resumeCards.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ResumeRepeater.ItemsSource = resumeCards;
         foreach (var c in resumeCards) _ = LoadImageAsync(c, ImageKind.Backdrop, 170);
-        if (resume.Count > 0) { ShowHero(resume[0]); Reveal(); }
+        if (resume.Count > 0 && !soft) { ShowHero(resume[0]); Reveal(); }
+
+        await LoadNextUpAsync(resume);
 
         // Then one row per library; the page is already usable while they arrive.
-        var rows = await LoadLibraryRowsAsync();
-        if (rows == 0 && resume.Count == 0 && !leaving.IsCancellationRequested) ShowMessage(Fr.HomeEmpty, retry: false);
+        Panel target = soft ? new StackPanel { Spacing = 14 } : LibraryRows;
+        var rows = await LoadLibraryRowsAsync(target, soft);
+        if (leaving.IsCancellationRequested) return;
+        if (soft && rows > 0)
+        {
+            var fresh = target.Children.ToList();
+            target.Children.Clear();
+            LibraryRows.Children.Clear();
+            foreach (var child in fresh) LibraryRows.Children.Add(child);
+        }
+        if (rows == 0 && resume.Count == 0 && !soft) ShowMessage(Fr.HomeEmpty, retry: false);
+    }
+
+    /// <summary>The "Prochains épisodes" row: hidden when nothing is in progress or the call fails (it is a bonus, never an error).</summary>
+    async Task LoadNextUpAsync(IReadOnlyList<MediaItem> resume)
+    {
+        IReadOnlyList<MediaItem> next = [];
+        await Navigation.RunAsync(async () => next = await AppServices.Client.GetNextUpEpisodesAsync(RowSize, leaving.Token), _ => { });
+        if (leaving.IsCancellationRequested) return;
+        var cards = next.Where(n => resume.All(r => r.Id != n.Id)).Select(i => new CardVm(i)).ToList(); // an episode already in "Reprendre" is not shown twice
+        NextUpTitle.Visibility = NextUpScroll.Visibility = cards.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        NextUpRepeater.ItemsSource = cards;
+        foreach (var c in cards) _ = LoadImageAsync(c, ImageKind.Backdrop, 170);
+        if (cards.Count > 0) Reveal();
     }
 
     /// <returns>How many rows were added.</returns>
-    async Task<int> LoadLibraryRowsAsync()
+    async Task<int> LoadLibraryRowsAsync(Panel target, bool soft)
     {
         IReadOnlyList<Library> libraries = [];
         if (!await Navigation.RunAsync(async () => libraries = await AppServices.GetLibrariesAsync(leaving.Token), _ => { })) return 0;
@@ -65,15 +119,15 @@ public sealed partial class HomePage : Page
             ItemPage? page = null;
             if (!await Navigation.RunAsync(async () => page = await AppServices.Client.GetItemsAsync(query, leaving.Token), _ => { })) continue;
             if (page is null || page.Items.Count == 0 || leaving.IsCancellationRequested) continue;
-            AddRow(library, page.Items);
+            AddRow(target, library, page.Items);
             added++;
-            if (!heroShown) ShowHero(page.Items[0]); // nothing to resume: feature the newest title of the first library
+            if (!heroShown && !soft) ShowHero(page.Items[0]); // nothing to resume: feature the newest title of the first library
             Reveal();
         }
         return added;
     }
 
-    void AddRow(Library library, IReadOnlyList<MediaItem> items)
+    void AddRow(Panel target, Library library, IReadOnlyList<MediaItem> items)
     {
         var cards = items.Select(i => new CardVm(i)).ToList();
         var title = new Grid { Margin = new Thickness(0, 10, 56, 0) };
@@ -95,8 +149,8 @@ public sealed partial class HomePage : Page
             Content = repeater, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Enabled,
             VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
-        LibraryRows.Children.Add(title);
-        LibraryRows.Children.Add(scroll);
+        target.Children.Add(title);
+        target.Children.Add(scroll);
         foreach (var c in cards) _ = LoadImageAsync(c, ImageKind.Primary, 264);
         FrameMeter.Note($"home row {library.Name} items={cards.Count}");
     }
@@ -149,7 +203,7 @@ public sealed partial class HomePage : Page
         MessagePanel.Visibility = Visibility.Visible;
     }
 
-    async void Retry_Click(object sender, RoutedEventArgs e) => await LoadAsync();
+    async void Retry_Click(object sender, RoutedEventArgs e) => await LoadAsync(soft: false);
 
     void Card_Click(object sender, RoutedEventArgs e) => Navigation.OpenItem(((CardVm)((FrameworkElement)sender).Tag).Item);
 
