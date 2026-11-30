@@ -45,10 +45,19 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="56,0,56,12" Spacing="12">
-            <StackPanel Orientation="Horizontal" Spacing="14">
-                <TextBlock x:Name="TitleText" FontSize="38" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
-                <TextBlock x:Name="CountText" VerticalAlignment="Bottom" Margin="0,0,0,8" Foreground="{StaticResource TextSecondary}" />
-            </StackPanel>
+            <Grid>
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                    <TextBlock x:Name="TitleText" FontSize="38" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock x:Name="CountText" VerticalAlignment="Bottom" Margin="0,0,0,8" Foreground="{StaticResource TextSecondary}" />
+                </StackPanel>
+                <Button x:Name="RandomButton" Style="{StaticResource PillButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Padding="18,8" MinWidth="0" Click="Random_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE8B1;" FontSize="14" />
+                        <TextBlock x:Name="RandomLabel" />
+                    </StackPanel>
+                </Button>
+            </Grid>
             <Grid>
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
                     <Button x:Name="GenreButton" Style="{StaticResource ChipButton}" />

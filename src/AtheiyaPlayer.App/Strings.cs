@@ -82,6 +82,7 @@ static class Fr
     public const string SortYear = "Année";
     public const string SortRating = "Note";
     public const string NoTitles = "Aucun titre";
+    public const string RandomTitle = "Au hasard";
     public const string AnimationsLabel = "Animations";
     public const string SeasonCountOne = "1 saison";
     public const string SeasonCountMany = "{0} saisons";

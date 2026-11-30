@@ -37,6 +37,8 @@ public sealed partial class LibraryPage : Page
         UnplayedButton.Content = Fr.FilterUnplayed;
         FavoritesButton.Content = Fr.FilterFavorites;
         RetryButton.Content = Fr.Retry;
+        RandomLabel.Text = Fr.RandomTitle;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(RandomButton, Fr.RandomTitle);
         BuildAzIndex();
         BuildSortMenu();
         Highlight(GenreButton, false);
@@ -217,6 +219,18 @@ public sealed partial class LibraryPage : Page
     }
 
     async void Retry_Click(object sender, RoutedEventArgs e) => await ReloadAsync();
+
+    /// <summary>Opens a title drawn at random in this library; "Non vus" and "Favoris" narrow the draw like they narrow the grid.</summary>
+    async void Random_Click(object sender, RoutedEventArgs e)
+    {
+        RandomButton.IsEnabled = false;
+        MediaItem? item = null;
+        var ok = await Navigation.RunAsync(async () => item = await AppServices.Client.GetRandomAsync(library, onlyUnplayed, isFavorites || onlyFavorites, leaving.Token), text => ShowMessage(text, retry: false));
+        RandomButton.IsEnabled = true;
+        if (!ok || leaving.IsCancellationRequested) return;
+        if (item is null) ShowMessage(Fr.NoTitles, retry: false);
+        else Navigation.OpenItem(item);
+    }
 
     void Card_Click(object sender, RoutedEventArgs e) => Navigation.OpenItem(((CardVm)((FrameworkElement)sender).Tag).Item);
 }
