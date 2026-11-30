@@ -111,5 +111,9 @@ static class Fr
     public const string EndsAt = "Se terminera à {0:HH:mm}";
     public const string ActionFailed = "Action impossible, réessaie dans un instant.";
     public const string SignOut = "Se déconnecter";
+    public const string VersionLabel = "Version {0}";
+    public const string UpdateTo = "Mettre à jour vers {0}";
+    public const string UpdateDownloading = "Téléchargement {0} %";
+    public const string UpdateFailed = "Mise à jour impossible, réessaie plus tard.";
     public const string ComingSoon = "bientôt disponible";
 }

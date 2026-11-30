@@ -29,7 +29,14 @@
                         Style="{StaticResource GhostPillButton}">
                     <FontIcon Glyph="&#xE77B;" FontSize="18" />
                     <Button.Flyout>
-                        <MenuFlyout>
+                        <MenuFlyout Opening="AccountMenu_Opening">
+                            <MenuFlyoutItem x:Name="VersionItem" IsEnabled="False" />
+                            <MenuFlyoutItem x:Name="UpdateItem" Visibility="Collapsed" Click="Update_Click">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE895;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
                             <ToggleMenuFlyoutItem x:Name="AnimationsItem" Click="Animations_Click" />
                             <MenuFlyoutItem x:Name="SignOutItem" Click="SignOut_Click">
                                 <MenuFlyoutItem.Icon>

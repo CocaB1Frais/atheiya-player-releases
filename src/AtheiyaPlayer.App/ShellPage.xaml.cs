@@ -24,6 +24,8 @@ public sealed partial class ShellPage : Page
         SignOutItem.Text = Fr.SignOut;
         AnimationsItem.Text = Fr.AnimationsLabel;
         AnimationsItem.IsChecked = Animations.Enabled;
+        VersionItem.Text = string.Format(Fr.VersionLabel, Updater.Version);
+        _ = RefreshUpdateAsync(); // at launch, silently
         AutomationProperties.SetName(SearchButton, Fr.Search);
         AutomationProperties.SetName(AvatarButton, Fr.Account);
         Navigation.Content = ContentFrame;
@@ -79,6 +81,25 @@ public sealed partial class ShellPage : Page
     void Search_Click(object sender, RoutedEventArgs e) => Navigation.OpenSearch();
 
     void Animations_Click(object sender, RoutedEventArgs e) => Animations.SetEnabled(AnimationsItem.IsChecked);
+
+    /// <summary>Shows "Mettre à jour vers x" in the account menu when a newer version is published; nothing otherwise.</summary>
+    async Task RefreshUpdateAsync()
+    {
+        var newer = await Updater.CheckAsync();
+        UpdateItem.Visibility = newer is null ? Visibility.Collapsed : Visibility.Visible;
+        if (newer is not null) UpdateItem.Text = string.Format(Fr.UpdateTo, newer);
+    }
+
+    void AccountMenu_Opening(object? sender, object e) => _ = RefreshUpdateAsync();
+
+    async void Update_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateItem.IsEnabled = false;
+        var ok = await Updater.InstallAsync(percent => DispatcherQueue.TryEnqueue(() => UpdateItem.Text = string.Format(Fr.UpdateDownloading, percent)));
+        if (ok) return; // the app is restarting
+        UpdateItem.IsEnabled = true;
+        UpdateItem.Text = Fr.UpdateFailed;
+    }
 
     void SignOut_Click(object sender, RoutedEventArgs e) => Navigation.SignOutRequested?.Invoke();
 }
