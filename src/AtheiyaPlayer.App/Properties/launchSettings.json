@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "AtheiyaPlayer.App (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "AtheiyaPlayer.App (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AtheiyaPlayer.App/AtheiyaPlayer.App.csproj" />
+    <Project Path="src/AtheiyaPlayer.Core/AtheiyaPlayer.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AtheiyaPlayer.Core.Tests/AtheiyaPlayer.Core.Tests.csproj" />
+  </Folder>
+</Solution>
