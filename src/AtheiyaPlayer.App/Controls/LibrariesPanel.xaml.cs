@@ -47,10 +47,9 @@ public sealed partial class LibrariesPanel : UserControl
     {
         try
         {
-            var favorites = tile.Library.Id == Navigation.FavoritesLibrary.Id;
             for (var attempt = 0; attempt < 3 && !ct.IsCancellationRequested; attempt++)
             {
-                if (await AppServices.Client.GetRandomAsync(tile.Library, onlyUnplayed: false, onlyFavorites: favorites, ct) is not { } item) return; // empty library
+                if (await AppServices.Client.GetRandomAsync(tile.Library, onlyUnplayed: false, onlyFavorites: false, ct) is not { } item) return; // empty library
                 if (AppServices.Client.ImageUrl(item.Id, ImageKind.Backdrop, 480) is not { } url) continue;
                 var path = await AppServices.Images.GetPathAsync(url, ct);
                 if (path is null || ct.IsCancellationRequested) return;

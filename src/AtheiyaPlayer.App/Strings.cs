@@ -114,6 +114,7 @@ static class Fr
     public const string VersionLabel = "Version {0}";
     public const string UpdateTo = "Mettre à jour vers {0}";
     public const string UpdateDownloading = "Téléchargement {0} %";
+    public const string UpdateReady = "Mise à jour prête, redémarrage…";
     public const string UpdateFailed = "Mise à jour impossible, réessaie plus tard.";
     public const string ComingSoon = "bientôt disponible";
 }

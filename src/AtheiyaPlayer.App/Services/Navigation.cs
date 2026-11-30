@@ -22,7 +22,7 @@ static class Navigation
     public static Action<Library>? LibraryOpener { get; set; }
 
     /// <summary>The Favoris tile and page: the same list page as a library, filtered on favorites.</summary>
-    public static readonly Library FavoritesLibrary = new("favorites", Fr.NavFavorites, "");
+    public static readonly Library FavoritesLibrary = new(Library.FavoritesId, Fr.NavFavorites, "");
 
     public static void Open(Type page, object? parameter = null) =>
         Content?.Navigate(page, parameter, new DrillInNavigationTransitionInfo());

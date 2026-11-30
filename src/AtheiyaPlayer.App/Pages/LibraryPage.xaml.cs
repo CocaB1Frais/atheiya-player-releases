@@ -225,7 +225,7 @@ public sealed partial class LibraryPage : Page
     {
         RandomButton.IsEnabled = false;
         MediaItem? item = null;
-        var ok = await Navigation.RunAsync(async () => item = await AppServices.Client.GetRandomAsync(library, onlyUnplayed, isFavorites || onlyFavorites, leaving.Token), text => ShowMessage(text, retry: false));
+        var ok = await Navigation.RunAsync(async () => item = await AppServices.Client.GetRandomAsync(library, onlyUnplayed, onlyFavorites, leaving.Token), text => ShowMessage(text, retry: false));
         RandomButton.IsEnabled = true;
         if (!ok || leaving.IsCancellationRequested) return;
         if (item is null) ShowMessage(Fr.NoTitles, retry: false);

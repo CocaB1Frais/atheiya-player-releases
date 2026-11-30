@@ -21,6 +21,8 @@
                 <StackPanel x:Name="NavItems" Orientation="Horizontal" Spacing="2" />
             </Border>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                <TextBlock x:Name="UpdateStatus" Visibility="Collapsed" VerticalAlignment="Center" FontSize="13"
+                           Foreground="{StaticResource TextSecondary}" />
                 <Button x:Name="SearchButton" Width="40" Height="40" Padding="0" CornerRadius="20"
                         Style="{StaticResource GhostPillButton}" Click="Search_Click">
                     <FontIcon Glyph="&#xE721;" FontSize="17" />

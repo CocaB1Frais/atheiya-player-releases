@@ -277,11 +277,11 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         return new ItemPage(items, total);
     }
 
-    /// <summary>One title of the library picked by the server at random, or null when it has none (favorites ignore the library).</summary>
+    /// <summary>One title of the library picked by the server at random, or null when it has none. The Favoris pseudo-library draws among favorites of every library.</summary>
     public async Task<MediaItem?> GetRandomAsync(Library library, bool onlyUnplayed, bool onlyFavorites, CancellationToken ct)
     {
         var page = await GetItemsAsync(new ItemQuery(
-            ParentId: onlyFavorites ? null : library.Id, SortBy: "Random", OnlyUnplayed: onlyUnplayed, OnlyFavorites: onlyFavorites,
+            ParentId: library.IsFavorites ? null : library.Id, SortBy: "Random", OnlyUnplayed: onlyUnplayed, OnlyFavorites: library.IsFavorites || onlyFavorites,
             Types: library.ItemTypes, Limit: 1), ct);
         return page.Items.FirstOrDefault();
     }

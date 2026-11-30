@@ -3,6 +3,11 @@ namespace AtheiyaPlayer.Core;
 /// <param name="Kind">The server's collection type ("movies", "tvshows", "music", ...), or "" when it has none.</param>
 public sealed record Library(string Id, string Name, string Kind)
 {
+    /// <summary>Id of the Favoris pseudo-library: no parent on the server, favorites of every library.</summary>
+    public const string FavoritesId = "favorites";
+
+    public bool IsFavorites => Id == FavoritesId;
+
     /// <summary>Films and shows (and anything untyped) are browsable; music, books, live TV, photos and collections are not (yet).</summary>
     public bool IsBrowsable => Kind is "movies" or "tvshows" or "homevideos" or "mixed" or "";
 

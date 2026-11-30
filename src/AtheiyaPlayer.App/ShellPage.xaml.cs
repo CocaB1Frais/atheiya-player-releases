@@ -82,9 +82,12 @@ public sealed partial class ShellPage : Page
 
     void Animations_Click(object sender, RoutedEventArgs e) => Animations.SetEnabled(AnimationsItem.IsChecked);
 
+    bool installing;
+
     /// <summary>Shows "Mettre à jour vers x" in the account menu when a newer version is published; nothing otherwise.</summary>
     async Task RefreshUpdateAsync()
     {
+        if (installing) return; // a download is running: its progress and result stay as they are
         var newer = await Updater.CheckAsync();
         UpdateItem.Visibility = newer is null ? Visibility.Collapsed : Visibility.Visible;
         if (newer is not null) UpdateItem.Text = string.Format(Fr.UpdateTo, newer);
@@ -92,13 +95,27 @@ public sealed partial class ShellPage : Page
 
     void AccountMenu_Opening(object? sender, object e) => _ = RefreshUpdateAsync();
 
+    /// <summary>
+    /// Downloads the update with its progress next to the account button (the menu closes on click), then restarts into it once the
+    /// player is closed, so a film is never cut. On failure the message stays in the same place.
+    /// </summary>
     async void Update_Click(object sender, RoutedEventArgs e)
     {
-        UpdateItem.IsEnabled = false;
-        var ok = await Updater.InstallAsync(percent => DispatcherQueue.TryEnqueue(() => UpdateItem.Text = string.Format(Fr.UpdateDownloading, percent)));
-        if (ok) return; // the app is restarting
-        UpdateItem.IsEnabled = true;
-        UpdateItem.Text = Fr.UpdateFailed;
+        if (installing) return;
+        installing = true;
+        UpdateItem.Visibility = Visibility.Collapsed;
+        UpdateStatus.Visibility = Visibility.Visible;
+        UpdateStatus.Text = string.Format(Fr.UpdateDownloading, 0);
+        var ok = await Updater.DownloadAsync(percent => DispatcherQueue.TryEnqueue(() => UpdateStatus.Text = string.Format(Fr.UpdateDownloading, percent)));
+        if (!ok)
+        {
+            UpdateStatus.Text = Fr.UpdateFailed;
+            installing = false;
+            return;
+        }
+        UpdateStatus.Text = Fr.UpdateReady;
+        while (ContentFrame.SourcePageType == typeof(PlayerPage)) await Task.Delay(1000);
+        Updater.ApplyAndRestart(); // the app closes here
     }
 
     void SignOut_Click(object sender, RoutedEventArgs e) => Navigation.SignOutRequested?.Invoke();

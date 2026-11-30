@@ -49,16 +49,21 @@ static class Updater
         catch (Exception) { found = null; return null; }
     }
 
-    /// <summary>Downloads the version found by <see cref="CheckAsync"/> and restarts into it. Returns false when it could not.</summary>
-    public static async Task<bool> InstallAsync(Action<int> progress)
+    /// <summary>Downloads the version found by <see cref="CheckAsync"/>. Returns false when it could not.</summary>
+    public static async Task<bool> DownloadAsync(Action<int> progress)
     {
         try
         {
             if (Manager is not { } m || found is not { } update) return false;
             await m.DownloadUpdatesAsync(update, progress);
-            m.ApplyUpdatesAndRestart(update); // does not return: the app closes and starts again
             return true;
         }
         catch (Exception) { return false; }
+    }
+
+    /// <summary>Closes the app and starts it again on the downloaded version. Does not return when it works.</summary>
+    public static void ApplyAndRestart()
+    {
+        if (Manager is { } m && found is { } update) m.ApplyUpdatesAndRestart(update);
     }
 }

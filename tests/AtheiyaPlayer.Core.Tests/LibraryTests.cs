@@ -71,6 +71,18 @@ public class LibraryTests
     }
 
     [Fact]
+    public async Task GetRandomAsync_with_the_favorites_chip_stays_in_the_library()
+    {
+        // In "Films" with the Favoris chip on, the grid shows that library's favorites: the random pick must come from there too.
+        var (client, server) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[],"TotalRecordCount":0}"""));
+
+        await client.GetRandomAsync(new Library("l1", "Films", "movies"), false, onlyFavorites: true, CancellationToken.None);
+
+        Assert.Contains("parentId=l1", Query(server));
+        Assert.Contains("filters=IsFavorite", Query(server));
+    }
+
+    [Fact]
     public async Task GetRandomAsync_returns_null_for_an_empty_library()
     {
         var (client, _) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[],"TotalRecordCount":0}"""));
@@ -83,7 +95,7 @@ public class LibraryTests
     {
         var (client, server) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[],"TotalRecordCount":0}"""));
 
-        await client.GetRandomAsync(new Library("favorites", "Favoris", ""), false, onlyFavorites: true, CancellationToken.None);
+        await client.GetRandomAsync(new Library(Library.FavoritesId, "Favoris", ""), false, onlyFavorites: false, CancellationToken.None);
 
         Assert.DoesNotContain("parentId", Query(server));
         Assert.Contains("filters=IsFavorite", Query(server));
