@@ -62,11 +62,15 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         return d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadItem).ToList();
     }
 
-    public async Task<IReadOnlyList<MediaItem>> GetLatestAsync(CancellationToken ct)
+    public Task<IReadOnlyList<MediaItem>> GetLatestAsync(CancellationToken ct) => GetLatestAsync(null, ct);
+
+    /// <summary>The newest titles, of one library when <paramref name="parentId"/> is given.</summary>
+    public async Task<IReadOnlyList<MediaItem>> GetLatestAsync(string? parentId, CancellationToken ct)
     {
         var s = RequireSession();
         using var d = await SendAsync(HttpMethod.Get,
-            $"/Items/Latest?userId={s.UserId}&limit=16&includeItemTypes=Movie,Series&enableImageTypes=Primary,Backdrop", null, false, ct);
+            $"/Items/Latest?userId={s.UserId}&limit=16&includeItemTypes=Movie,Series&enableImageTypes=Primary,Backdrop"
+            + (parentId is null ? "" : "&parentId=" + Uri.EscapeDataString(parentId)), null, false, ct);
         return d.RootElement.EnumerateArray().Select(ReadItem).ToList();
     }
 
@@ -128,7 +132,53 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         images[id] = (primary, backdrop);
         var year = e.TryGetProperty("ProductionYear", out var y) && y.ValueKind == JsonValueKind.Number ? y.GetInt32().ToString() : null;
         var pct = e.TryGetProperty("UserData", out var ud) && ud.TryGetProperty("PlayedPercentage", out var pp) && pp.ValueKind == JsonValueKind.Number ? pp.GetDouble() : (double?)null;
-        return new MediaItem(id, Str(e, "Name") ?? "", year, Str(e, "Type") ?? "", pct);
+        return new MediaItem(id, Str(e, "Name") ?? "", year, Str(e, "Type") ?? "", pct,
+            Flag(e, "UserData", "Played"), Flag(e, "UserData", "IsFavorite"));
+    }
+
+    static bool Flag(JsonElement e, string parent, string name) =>
+        e.TryGetProperty(parent, out var p) && p.ValueKind == JsonValueKind.Object && p.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
+
+    /// <summary>Joins name=value pairs into a query string, escaping every value.</summary>
+    static string QueryString(IEnumerable<(string Name, string? Value)> pairs) =>
+        string.Join("&", pairs.Where(p => p.Value is not null).Select(p => p.Name + "=" + Uri.EscapeDataString(p.Value!)));
+
+    /// <summary>The libraries of the user, as the server shows them (collection type "" when it has none).</summary>
+    public async Task<IReadOnlyList<Library>> GetLibrariesAsync(CancellationToken ct)
+    {
+        var s = RequireSession();
+        using var d = await SendAsync(HttpMethod.Get, $"/UserViews?userId={s.UserId}", null, false, ct);
+        return d.RootElement.GetProperty("Items").EnumerateArray()
+            .Select(v => new Library(Str(v, "Id")!, Str(v, "Name") ?? "", Str(v, "CollectionType") ?? "")).ToList();
+    }
+
+    /// <summary>One page of titles, filtered and sorted by the server.</summary>
+    public async Task<ItemPage> GetItemsAsync(ItemQuery q, CancellationToken ct)
+    {
+        var s = RequireSession();
+        var filters = string.Join(",", new[] { q.OnlyUnplayed ? "IsUnplayed" : null, q.OnlyFavorites ? "IsFavorite" : null }.Where(f => f is not null));
+        var query = QueryString(
+        [
+            ("userId", s.UserId), ("recursive", "true"), ("enableTotalRecordCount", "true"), ("enableUserData", "true"),
+            ("enableImageTypes", "Primary,Backdrop"),
+            ("parentId", q.ParentId), ("searchTerm", q.SearchTerm), ("sortBy", q.SortBy),
+            ("sortOrder", q.Descending ? "Descending" : "Ascending"),
+            ("filters", filters.Length > 0 ? filters : null),
+            ("genres", q.Genre), ("nameStartsWith", q.NameStartsWith),
+            ("includeItemTypes", q.Types is { Count: > 0 } ? string.Join(",", q.Types) : null),
+            ("startIndex", q.StartIndex.ToString()), ("limit", q.Limit.ToString()),
+        ]);
+        using var d = await SendAsync(HttpMethod.Get, "/Items?" + query, null, false, ct);
+        var items = d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadItem).ToList();
+        var total = d.RootElement.TryGetProperty("TotalRecordCount", out var t) && t.ValueKind == JsonValueKind.Number ? t.GetInt32() : items.Count;
+        return new ItemPage(items, total);
+    }
+
+    public async Task<IReadOnlyList<string>> GetGenresAsync(string? parentId, CancellationToken ct)
+    {
+        var s = RequireSession();
+        using var d = await SendAsync(HttpMethod.Get, "/Genres?" + QueryString([("userId", s.UserId), ("parentId", parentId)]), null, false, ct);
+        return d.RootElement.GetProperty("Items").EnumerateArray().Select(g => Str(g, "Name") ?? "").Where(n => n.Length > 0).ToList();
     }
 
     static Track ReadTrack(JsonElement st) => new(

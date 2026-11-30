@@ -1,0 +1,125 @@
+namespace AtheiyaPlayer.Core.Tests;
+
+public class LibraryTests
+{
+    const string Auth = """{"User":{"Id":"u1"},"AccessToken":"t1","ServerId":"s1"}""";
+
+    static async Task<(JellyfinClient client, FakeServer server)> SignedIn(Action<FakeServer> routes)
+    {
+        var server = new FakeServer().On("POST", "/Users/AuthenticateByName", Auth);
+        routes(server);
+        var client = FakeServer.Client(server);
+        await client.LoginAsync("willy", "pw", CancellationToken.None);
+        return (client, server);
+    }
+
+    static string Query(FakeServer s) => s.Requests.Last().RequestUri!.Query;
+
+    [Fact]
+    public async Task GetLibrariesAsync_reads_id_name_and_collection_type()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/UserViews",
+            """{"Items":[{"Id":"l1","Name":"Films","CollectionType":"movies"},{"Id":"l2","Name":"Séries TV","CollectionType":"tvshows"},{"Id":"l3","Name":"Mélange"}]}"""));
+
+        var libs = await client.GetLibrariesAsync(CancellationToken.None);
+
+        Assert.Equal([new Library("l1", "Films", "movies"), new Library("l2", "Séries TV", "tvshows"), new Library("l3", "Mélange", "")], libs);
+        Assert.Contains("userId=u1", Query(server));
+    }
+
+    [Fact]
+    public async Task GetItemsAsync_sends_paging_sort_and_filters()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[],"TotalRecordCount":0}"""));
+
+        await client.GetItemsAsync(new ItemQuery(ParentId: "p1", SortBy: "DateCreated", Descending: true, OnlyUnplayed: true, OnlyFavorites: true,
+            Genre: "Drame", NameStartsWith: "A", Types: ["Movie", "Series"], StartIndex: 60, Limit: 60), CancellationToken.None);
+
+        var q = Query(server);
+        Assert.Contains("startIndex=60", q);
+        Assert.Contains("limit=60", q);
+        Assert.Contains("sortBy=DateCreated", q);
+        Assert.Contains("sortOrder=Descending", q);
+        Assert.Contains("filters=IsUnplayed%2CIsFavorite", q);
+        Assert.Contains("genres=Drame", q);
+        Assert.Contains("nameStartsWith=A", q);
+        Assert.Contains("parentId=p1", q);
+        Assert.Contains("includeItemTypes=Movie%2CSeries", q);
+        Assert.Contains("recursive=true", q);
+        Assert.Contains("userId=u1", q);
+    }
+
+    [Fact]
+    public async Task GetItemsAsync_leaves_out_filters_that_are_not_asked_for()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[],"TotalRecordCount":0}"""));
+
+        await client.GetItemsAsync(new ItemQuery(), CancellationToken.None);
+
+        var q = Query(server);
+        Assert.DoesNotContain("filters=", q);
+        Assert.DoesNotContain("genres=", q);
+        Assert.DoesNotContain("parentId=", q);
+        Assert.DoesNotContain("searchTerm=", q);
+        Assert.Contains("sortOrder=Ascending", q);
+    }
+
+    [Fact]
+    public async Task GetItemsAsync_returns_total_from_TotalRecordCount()
+    {
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items",
+            """{"Items":[{"Id":"a","Name":"A","Type":"Movie"},{"Id":"b","Name":"B","Type":"Series"}],"TotalRecordCount":130}"""));
+
+        var page = await client.GetItemsAsync(new ItemQuery(), CancellationToken.None);
+
+        Assert.Equal(130, page.Total);
+        Assert.Equal(["a", "b"], page.Items.Select(i => i.Id));
+    }
+
+    [Fact]
+    public async Task GetItemsAsync_escapes_the_search_term()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[],"TotalRecordCount":0}"""));
+
+        await client.GetItemsAsync(new ItemQuery(SearchTerm: "L'été & co"), CancellationToken.None);
+
+        Assert.Contains("searchTerm=L%27%C3%A9t%C3%A9%20%26%20co", Query(server));
+    }
+
+    [Fact]
+    public async Task GetItemsAsync_reads_played_and_favorite_flags()
+    {
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items",
+            """{"Items":[{"Id":"a","Name":"Vu","Type":"Movie","UserData":{"Played":true,"IsFavorite":true}},{"Id":"b","Name":"Neuf","Type":"Movie"}],"TotalRecordCount":2}"""));
+
+        var items = (await client.GetItemsAsync(new ItemQuery(), CancellationToken.None)).Items;
+
+        Assert.True(items[0].Played);
+        Assert.True(items[0].IsFavorite);
+        Assert.False(items[1].Played);
+        Assert.False(items[1].IsFavorite);
+    }
+
+    [Fact]
+    public async Task GetGenresAsync_returns_names()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Genres", """{"Items":[{"Name":"Drame"},{"Name":"Comédie"}]}"""));
+
+        var genres = await client.GetGenresAsync("p1", CancellationToken.None);
+
+        Assert.Equal(["Drame", "Comédie"], genres);
+        Assert.Contains("parentId=p1", Query(server));
+    }
+
+    [Fact]
+    public async Task GetLatestAsync_with_parent_sends_parentId()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Items/Latest",
+            """[{"Id":"i1","Name":"Récent","Type":"Series","ImageTags":{"Primary":"x"}}]"""));
+
+        var items = await client.GetLatestAsync("p1", CancellationToken.None);
+
+        Assert.Equal("i1", items.Single().Id);
+        Assert.Contains("parentId=p1", Query(server));
+    }
+}
