@@ -31,6 +31,15 @@ static class Fr
     public const string NavSeries = "Séries";
     public const string NavRequests = "Demandes";
     public const string NavDownloads = "Téléchargements";
+    public const string HomeTonight = "À voir ce soir";
+    public const string HomeResume = "Reprendre la lecture";
+    public const string HomeLatest = "Ajoutés récemment";
+    public const string HomeEmpty = "Rien à afficher pour l'instant.";
+    public const string Play = "Lecture";
+    public const string KindMovie = "Film";
+    public const string KindSeries = "Série";
+    public const string KindEpisode = "Épisode";
+    public const string WatchedPercent = "{0} % regardé";
     public const string SignOut = "Se déconnecter";
     public const string ComingSoon = "bientôt disponible";
 }

@@ -51,21 +51,13 @@ public sealed partial class LoginPage : Page
                     Fill = new LinearGradientBrush
                     {
                         StartPoint = new(0.2, 0), EndPoint = new(0.8, 1),
-                        GradientStops = { new GradientStop { Color = Hsl(a, .70, .42), Offset = 0 }, new GradientStop { Color = Hsl(b, .65, .18), Offset = 1 } },
+                        GradientStops = { new GradientStop { Color = Theme.Hsl.ToColor(a, .70, .42), Offset = 0 }, new GradientStop { Color = Theme.Hsl.ToColor(b, .65, .18), Offset = 1 } },
                     },
                 };
                 Canvas.SetLeft(tile, c * 184 + (r % 2) * 90 - 60);
                 Canvas.SetTop(tile, r * 269 - 40);
                 Mosaic.Children.Add(tile);
             }
-    }
-
-    static Windows.UI.Color Hsl(double h, double s, double l)
-    {
-        double k(double n) => (n + h / 30) % 12;
-        var a = s * Math.Min(l, 1 - l);
-        double f(double n) => l - a * Math.Max(-1, Math.Min(Math.Min(k(n) - 3, 9 - k(n)), 1));
-        return ColorHelper.FromArgb(255, (byte)(f(0) * 255), (byte)(f(8) * 255), (byte)(f(4) * 255));
     }
 
     void Show(View v)
