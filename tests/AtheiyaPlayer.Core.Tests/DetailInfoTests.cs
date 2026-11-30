@@ -106,6 +106,17 @@ public class DetailInfoTests
     }
 
     [Fact]
+    public async Task GetDetailAsync_reads_the_exact_runtime_in_ticks()
+    {
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items/i1", Film));
+
+        var d = await client.GetDetailAsync("i1", CancellationToken.None);
+
+        Assert.Equal(70_200_000_000L, d.RuntimeTicks);
+        Assert.Equal(117, d.RuntimeMinutes);
+    }
+
+    [Fact]
     public async Task GetDetailAsync_exposes_the_default_audio_and_subtitle_tracks()
     {
         const string withDefaults = """

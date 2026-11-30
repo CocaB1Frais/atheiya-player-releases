@@ -16,7 +16,7 @@ public sealed record ItemDetail(
     string? OriginalTitle = null, string? Tagline = null, double? CommunityRating = null, double? CriticRating = null,
     string? OfficialRating = null, IReadOnlyList<string>? Genres = null, IReadOnlyList<string>? Tags = null,
     IReadOnlyList<string>? Studios = null, IReadOnlyList<Person>? People = null, IReadOnlyList<ExternalLink>? Links = null,
-    bool IsFavorite = false, bool Played = false, int? ChildCount = null)
+    bool IsFavorite = false, bool Played = false, int? ChildCount = null, long? RuntimeTicks = null)
 {
     /// <summary>The audio track marked default, else the first one; null when there is none.</summary>
     public int? DefaultAudioIndex => (Audio.FirstOrDefault(t => t.IsDefault) ?? Audio.FirstOrDefault())?.Index;

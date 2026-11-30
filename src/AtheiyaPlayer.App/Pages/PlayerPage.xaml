@@ -11,6 +11,12 @@
         <TextBlock x:Name="ErrorText" Visibility="Collapsed" FontSize="28" FontWeight="SemiBold" Foreground="White"
                    HorizontalAlignment="Center" VerticalAlignment="Center" />
 
+        <!-- A short message that stays visible even while the controls are hidden -->
+        <Border x:Name="NoticeBox" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,96,0,0"
+                Padding="18,10" CornerRadius="20" Background="#E6181C36" BorderBrush="#33FFFFFF" BorderThickness="1">
+            <TextBlock x:Name="NoticeText" Foreground="White" FontSize="14" />
+        </Border>
+
         <Grid x:Name="Controls">
             <!-- Top: back, title, Direct Play -->
             <Grid VerticalAlignment="Top" Padding="28,44,28,36">
@@ -71,11 +77,8 @@
                             <Button x:Name="SkipForwardButton" Style="{StaticResource NavItemButton}" Foreground="White" Click="SkipForward_Click" Content="+10" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <Button x:Name="SubtitleButton" Style="{StaticResource NavItemButton}" Foreground="White" Padding="12,8">
-                                <FontIcon Glyph="&#xED1E;" FontSize="20" />
-                            </Button>
-                            <Button x:Name="AudioButton" Style="{StaticResource NavItemButton}" Foreground="White" Padding="12,8">
-                                <FontIcon Glyph="&#xE8D6;" FontSize="20" />
+                            <Button x:Name="SettingsButton" Style="{StaticResource NavItemButton}" Foreground="White" Padding="12,8">
+                                <FontIcon Glyph="&#xE713;" FontSize="20" />
                             </Button>
                             <Button x:Name="FullscreenButton" Style="{StaticResource NavItemButton}" Foreground="White" Padding="12,8" Click="Fullscreen_Click">
                                 <FontIcon Glyph="&#xE740;" FontSize="20" />

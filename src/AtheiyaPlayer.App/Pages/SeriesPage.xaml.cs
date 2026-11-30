@@ -142,6 +142,7 @@ public sealed partial class SeriesPage : Page
         playButton.Visibility = episode is null ? Visibility.Collapsed : Visibility.Visible;
         if (episode is null) return;
         playLabel.Text = string.Format(episode.ResumePercent > 1 ? Fr.ResumeEpisode : Fr.PlayEpisode, episode.Season, episode.Number);
+        AutomationProperties.SetName(playButton, playLabel.Text);
     }
 
     async Task SelectSeasonAsync(Season season)

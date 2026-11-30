@@ -166,6 +166,7 @@ public sealed partial class DetailPage : Page
         var playable = d.DirectPlayable && d.MediaSourceId.Length > 0;
         playButton.IsEnabled = playable;
         playLabel.Text = d.ResumePercent > 1 ? Fr.Resume : Fr.Play;
+        AutomationProperties.SetName(playButton, playLabel.Text);
         restartButton.Visibility = playable && d.ResumePercent > 1 ? Visibility.Visible : Visibility.Collapsed;
         SetPlayed(d.Played);
         SetFavorite(d.IsFavorite);

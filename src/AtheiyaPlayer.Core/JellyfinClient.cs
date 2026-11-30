@@ -104,7 +104,8 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
             People: Objects(e, "People", pe => pe.TryGetProperty("Id", out _) ? new Person(Str(pe, "Id")!, Str(pe, "Name") ?? "", Str(pe, "Role"), Str(pe, "Type") ?? "", Str(pe, "PrimaryImageTag")) : null),
             Links: Objects(e, "ExternalUrls", l => Str(l, "Url") is { } url ? new ExternalLink(Str(l, "Name") ?? url, url) : null),
             IsFavorite: item.IsFavorite, Played: item.Played,
-            ChildCount: e.TryGetProperty("ChildCount", out var cc) && cc.ValueKind == JsonValueKind.Number ? cc.GetInt32() : null);
+            ChildCount: e.TryGetProperty("ChildCount", out var cc) && cc.ValueKind == JsonValueKind.Number ? cc.GetInt32() : null,
+            RuntimeTicks: ticks);
     }
 
     public async Task<IReadOnlyList<Season>> GetSeasonsAsync(string seriesId, CancellationToken ct)
@@ -196,9 +197,10 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
 
     /// <summary>
     /// Original quality: the Direct Play address (the player seeks and picks tracks itself). Any other quality: an HLS address the
-    /// server converts on the fly from <paramref name="startTicks"/>, with the chosen tracks; a subtitle is burned into the picture.
+    /// server converts on the fly, with the chosen tracks; a subtitle is burned into the picture. The playlist covers the whole film (no start
+    /// time: the server answers 400 to the segments of a stream that has one), so the player seeks in it like in a file.
     /// </summary>
-    public Uri StreamUrl(string itemId, string mediaSourceId, StreamQuality quality, int? audioStreamIndex, int? subtitleStreamIndex, long startTicks)
+    public Uri StreamUrl(string itemId, string mediaSourceId, StreamQuality quality, int? audioStreamIndex, int? subtitleStreamIndex)
     {
         if (quality.MaxBitrate is not { } bitrate) return DirectPlayUrl(itemId, mediaSourceId);
         var s = RequireSession();
@@ -206,10 +208,9 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         [
             ("MediaSourceId", mediaSourceId), ("VideoCodec", "h264"), ("AudioCodec", "aac"), ("MaxStreamingBitrate", bitrate.ToString()),
             ("TranscodingMaxAudioChannels", "2"), ("SegmentContainer", "ts"), ("MinSegments", "1"), ("BreakOnNonKeyFrames", "true"),
-            ("StartTimeTicks", startTicks.ToString()),
             ("AudioStreamIndex", audioStreamIndex?.ToString()),
             ("SubtitleStreamIndex", subtitleStreamIndex?.ToString()), ("SubtitleMethod", subtitleStreamIndex is null ? null : "Encode"),
-            ("api_key", s.AccessToken),
+            ("ApiKey", s.AccessToken), // the HLS route answers 401 to "api_key" on this server and 200 to "ApiKey"; its playlists copy this query
         ]);
         return new Uri($"{ServerUrl}/Videos/{Uri.EscapeDataString(itemId)}/master.m3u8?{query}");
     }

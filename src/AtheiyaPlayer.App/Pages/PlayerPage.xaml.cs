@@ -3,56 +3,72 @@ using AtheiyaPlayer_App.Services;
 using AtheiyaPlayer_App.ViewModels;
 using LibVLCSharp.Platforms.Windows;
 using LibVLCSharp.Shared;
-using LibVLCSharp.Shared.Structures;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
-using Microsoft.UI.Dispatching;
 using VirtualKey = Windows.System.VirtualKey;
 
 namespace AtheiyaPlayer_App.Pages;
 
-/// <summary>Direct Play with LibVLC (docs/spikes/player.md). The navigation parameter is a <see cref="PlayerArgs"/>.</summary>
+/// <summary>
+/// The player (LibVLC, docs/spikes/player.md): the original file in Direct Play, or a stream the server converts when a lower quality
+/// is chosen. Changing quality, or audio or subtitles while converting, restarts the stream at the same second.
+/// The navigation parameter is a <see cref="PlayerArgs"/>.
+/// </summary>
 public sealed partial class PlayerPage : Page
 {
     static bool vlcCoreReady;
 
     readonly CancellationTokenSource leaving = new();
     PlayerArgs args = null!;
+    ItemDetail detail = null!;
+    StreamQuality quality = StreamQualities.Original;
+    int? audioIndex, subtitleIndex;
     VideoView? video;
     LibVLC? lib;
     MediaPlayer? player;
     Media? media;
     PlaybackReporter? reporter;
-    DispatcherQueueTimer? tick, hideTimer;
+    DispatcherQueueTimer? tick, hideTimer, seekTimer, noticeTimer;
     DateTime startedAt, lastReport;
-    long lastTimeMs;
-    bool playing, resumeApplied, tracksApplied, failed, updatingScrubber;
+    long lastPositionMs, scrubTargetMs;
+    long? pendingSeekMs;
+    double? pendingPercent;
+    bool playing, resumeApplied, tracksApplied, pictureShown, failed, updatingScrubber, userSwitch;
+    (StreamQuality Quality, int? Audio, int? Subtitle, long PositionMs)? before; // what played until the user changed something
 
-    bool Transcoding => args.Quality.MaxBitrate is not null;
+    bool Transcoding => quality.MaxBitrate is not null;
+
+    // The converted stream is a playlist of the whole film (the server cuts the pieces when asked), so it seeks like a file.
+    long RuntimeMs => detail.RuntimeTicks is { } t ? t / 10_000 : (detail.RuntimeMinutes ?? 0) * 60_000L;
+    long PositionMs => Math.Max(player?.Time ?? 0, 0);
+    long LengthMs => player?.Length > 0 ? player.Length : RuntimeMs;
 
     public PlayerPage()
     {
         InitializeComponent();
-        DirectPlayText.Text = Fr.DirectPlay;
         AutomationProperties.SetName(BackButton, Fr.Back);
         AutomationProperties.SetName(SkipBackButton, Fr.SkipBack);
         AutomationProperties.SetName(SkipForwardButton, Fr.SkipForward);
         AutomationProperties.SetName(PlayPauseButton, Fr.PlayPause);
         AutomationProperties.SetName(FullscreenButton, Fr.Fullscreen);
         AutomationProperties.SetName(VolumeSlider, Fr.VolumeLabel);
-        AutomationProperties.SetName(SubtitleButton, Fr.Subtitles);
-        AutomationProperties.SetName(AudioButton, Fr.Audio);
+        AutomationProperties.SetName(SettingsButton, Fr.SettingsLabel);
         AutomationProperties.SetName(Scrub, Fr.PlayPause);
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         args = (PlayerArgs)e.Parameter;
-        TitleText.Text = args.Detail.Name;
+        detail = args.Detail;
+        (quality, audioIndex, subtitleIndex) = (args.Quality, args.AudioStreamIndex, args.SubtitleStreamIndex);
+        TitleText.Text = detail.Name;
+        UpdateBadge();
+        BuildSettingsMenu();
         if (!vlcCoreReady) { Core.Initialize(); vlcCoreReady = true; } // not at startup: it costs launch time
         video = new VideoView();
         video.Initialized += OnVideoInitialized;
@@ -76,17 +92,20 @@ public sealed partial class PlayerPage : Page
             lib = new LibVLC(enableDebugLogs: false, e.SwapChainOptions);
             player = new MediaPlayer(lib);
             video!.MediaPlayer = player;
-            player.Playing += (_, _) => DispatcherQueue.TryEnqueue(() => playing = true);
-            player.EncounteredError += (_, _) => DispatcherQueue.TryEnqueue(Fail);
-            player.EndReached += (_, _) => DispatcherQueue.TryEnqueue(() => Navigation.Back());
+            player.Playing += (_, _) => DispatcherQueue.TryEnqueue(() =>
+            {
+                playing = true;
+                FrameMeter.Note($"player playing quality={quality.Key} after={(DateTime.Now - startedAt).TotalMilliseconds:F0}ms");
+            });
+            player.EncounteredError += (_, _) => DispatcherQueue.TryEnqueue(() =>
+            {
+                FrameMeter.Note($"player error quality={quality.Key} after={(DateTime.Now - startedAt).TotalMilliseconds:F0}ms");
+                OnStreamFailed();
+            });
+            player.EndReached += (_, _) => DispatcherQueue.TryEnqueue(OnEndReached);
 
-            var d = args.Detail;
-            // A converted stream starts at the resume point on the server; the original file is seeked by the player once it plays.
-            var startTicks = (long)(args.ResumePercent / 100 * (d.RuntimeMinutes ?? 0) * 600_000_000L);
-            media = new Media(lib, AppServices.Client.StreamUrl(d.Id, d.MediaSourceId, args.Quality, args.AudioStreamIndex, args.SubtitleStreamIndex, Transcoding ? startTicks : 0));
-            reporter = new PlaybackReporter(AppServices.Client, d.Id, d.MediaSourceId, Transcoding ? "Transcode" : "DirectPlay");
-            startedAt = lastReport = DateTime.Now;
-            player.Play(media);
+            pendingPercent = args.ResumePercent > 1 ? args.ResumePercent : null; // the length is only known once it plays
+            StartMedia(0);
 
             tick = DispatcherQueue.CreateTimer();
             tick.Interval = TimeSpan.FromMilliseconds(500);
@@ -96,33 +115,88 @@ public sealed partial class PlayerPage : Page
             hideTimer.Interval = TimeSpan.FromSeconds(3);
             hideTimer.Tick += (_, _) => { if (player?.IsPlaying == true) SetControls(false); };
             hideTimer.Start();
+            seekTimer = DispatcherQueue.CreateTimer();
+            seekTimer.Interval = TimeSpan.FromMilliseconds(300);
+            seekTimer.IsRepeating = false;
+            seekTimer.Tick += (_, _) => SeekTo(scrubTargetMs);
         }
         catch (Exception) { Fail(); }
+    }
+
+    /// <summary>(Re)starts playback with the current quality and tracks, at <paramref name="startMs"/> into the film.</summary>
+    void StartMedia(long startMs)
+    {
+        if (reporter is not null && resumeApplied) _ = reporter.StopAsync(TimeSpan.FromMilliseconds(lastPositionMs).Ticks, CancellationToken.None);
+        pendingSeekMs = startMs > 0 ? startMs : null;
+        var url = AppServices.Client.StreamUrl(detail.Id, detail.MediaSourceId, quality, audioIndex, subtitleIndex);
+        var previous = media;
+        media = new Media(lib!, url);
+        reporter = new PlaybackReporter(AppServices.Client, detail.Id, detail.MediaSourceId, Transcoding ? "Transcode" : "DirectPlay");
+        (playing, resumeApplied, tracksApplied, pictureShown) = (false, false, false, false);
+        startedAt = lastReport = DateTime.Now;
+        player!.Play(media);
+        previous?.Dispose();
+        UpdateBadge();
+    }
+
+    void UpdateBadge() => DirectPlayText.Text = Transcoding ? string.Format(Fr.Converting, quality.Label) : Fr.DirectPlay;
+
+    /// <summary>
+    /// The stream ended: leave only if the film really finished. LibVLC also reports the end of the stream we just replaced,
+    /// so an end before any picture is ignored: the 10 s check in <see cref="OnTick"/> catches a stream that never shows.
+    /// </summary>
+    void OnEndReached()
+    {
+        FrameMeter.Note($"player end quality={quality.Key} picture={pictureShown} position={lastPositionMs}ms length={LengthMs}ms");
+        if (failed || player is null || !pictureShown) return;
+        if (LengthMs <= 0 || lastPositionMs >= LengthMs - 30_000) Navigation.Back();
     }
 
     void OnTick()
     {
         if (player is null || failed) return;
-        var length = player.Length;
         var time = player.Time;
-        lastTimeMs = Math.Max(time, 0);
+        if (time > 0 && !pictureShown)
+        {
+            pictureShown = true;
+            userSwitch = false; // the stream the user asked for is playing: nothing to go back to
+            before = null;
+            FrameMeter.Note($"player first picture quality={quality.Key} after={(DateTime.Now - startedAt).TotalMilliseconds:F0}ms");
+        }
 
-        // Nothing on screen after 10 s (file missing, codec refused, stuck connection): say so and go back.
-        if (time <= 0 && (DateTime.Now - startedAt).TotalSeconds > 10) { Fail(); return; }
+        // Nothing on screen after 10 s (file missing, codec refused, stream refused): say so.
+        if (time <= 0 && (DateTime.Now - startedAt).TotalSeconds > 10)
+        {
+            FrameMeter.Note($"player no picture quality={quality.Key} state={player.State} time={time} length={player.Length} url={System.Text.RegularExpressions.Regex.Replace(media?.Mrl ?? "", "ApiKey=[^&]+", "ApiKey=x")}");
+            OnStreamFailed();
+            return;
+        }
 
-        if (playing && !resumeApplied && length > 0)
+        var position = PositionMs;
+        var length = LengthMs;
+        if (time > 0) lastPositionMs = position;
+
+        if (playing && !resumeApplied && player.Length > 0)
         {
             resumeApplied = true;
-            _ = reporter!.StartAsync(TimeSpan.FromMilliseconds(Math.Max(time, 0)).Ticks, leaving.Token);
-            if (args.ResumePercent > 1 && !Transcoding) player.Position = (float)(args.ResumePercent / 100);
+            _ = reporter!.StartAsync(TimeSpan.FromMilliseconds(position).Ticks, leaving.Token);
+            if (pendingSeekMs is { } ms) player.Time = ms;
+            else if (pendingPercent is { } percent) player.Position = (float)(percent / 100);
+            pendingSeekMs = null;
+            pendingPercent = null;
         }
-        if (playing && !tracksApplied && !Transcoding && player.AudioTrackCount > 0) ApplyTracks();
+        if (playing && !tracksApplied && !Transcoding && player.AudioTrackCount > 0)
+        {
+            tracksApplied = true;
+            ApplyAudio();
+            ApplySubtitle();
+        }
 
         updatingScrubber = true;
-        Scrub.Value = length > 0 ? time * 1000.0 / length : 0;
+        Scrub.Value = length > 0 ? Math.Clamp(position * 1000.0 / length, 0, 1000) : 0;
         updatingScrubber = false;
-        TimeText.Text = Format(time);
-        RemainText.Text = "−" + Format(Math.Max(length - time, 0));
+        TimeText.Text = Format(position);
+        RemainText.Text = "−" + Format(Math.Max(length - position, 0));
         PlayPauseIcon.Glyph = player.IsPlaying ? "" : "";
 
         if (resumeApplied && (DateTime.Now - lastReport).TotalSeconds >= 10) Report();
@@ -131,36 +205,109 @@ public sealed partial class PlayerPage : Page
     void Report()
     {
         lastReport = DateTime.Now;
-        if (player is not null) _ = reporter?.ProgressAsync(TimeSpan.FromMilliseconds(lastTimeMs).Ticks, !player.IsPlaying, leaving.Token);
+        if (player is not null) _ = reporter?.ProgressAsync(TimeSpan.FromMilliseconds(lastPositionMs).Ticks, !player.IsPlaying, leaving.Token);
     }
 
-    void ApplyTracks()
+    // ----- audio and subtitles in the original file: LibVLC's tracks of the same rank as the server's -----
+
+    void ApplyAudio()
     {
-        tracksApplied = true;
-        var audio = player!.AudioTrackDescription.Where(t => t.Id >= 0).ToArray();
-        var subs = player.SpuDescription.Where(t => t.Id >= 0).ToArray();
-        // The detail page's positions map to LibVLC's tracks of the same rank (assumes the same order).
-        var audioRank = args.Detail.Audio.ToList().FindIndex(t => t.Index == args.AudioStreamIndex);
-        var subtitleRank = args.Detail.Subtitles.ToList().FindIndex(t => t.Index == args.SubtitleStreamIndex);
-        if (audioRank >= 0 && audioRank < audio.Length) player.SetAudioTrack(audio[audioRank].Id);
-        if (subtitleRank >= 0 && subtitleRank < subs.Length) player.SetSpu(subs[subtitleRank].Id); else player.SetSpu(-1);
-        AudioButton.Flyout = TrackMenu(audio, player.AudioTrack, id => player.SetAudioTrack(id), withNone: false);
-        SubtitleButton.Flyout = TrackMenu(subs, player.Spu, id => player.SetSpu(id), withNone: true);
+        var ids = player!.AudioTrackDescription.Where(t => t.Id >= 0).ToArray();
+        var rank = detail.Audio.ToList().FindIndex(t => t.Index == audioIndex);
+        if (rank >= 0 && rank < ids.Length) player.SetAudioTrack(ids[rank].Id);
     }
 
-    static MenuFlyout TrackMenu(TrackDescription[] tracks, int current, Action<int> choose, bool withNone)
+    void ApplySubtitle()
+    {
+        var ids = player!.SpuDescription.Where(t => t.Id >= 0).ToArray();
+        var rank = detail.Subtitles.ToList().FindIndex(t => t.Index == subtitleIndex);
+        if (rank >= 0 && rank < ids.Length) player.SetSpu(ids[rank].Id); else player.SetSpu(-1);
+    }
+
+    // ----- settings: quality, audio, subtitles -----
+
+    void BuildSettingsMenu()
     {
         var menu = new MenuFlyout();
         var group = Guid.NewGuid().ToString("N");
-        void Add(string label, int id)
+        var qualityMenu = new MenuFlyoutSubItem { Text = Fr.Quality };
+        foreach (var q in StreamQualities.All) qualityMenu.Items.Add(Radio(q.Label, group + "q", q == quality, () => Switch(q, audioIndex, subtitleIndex)));
+        menu.Items.Add(qualityMenu);
+        if (detail.Audio.Count > 0)
         {
-            var item = new RadioMenuFlyoutItem { Text = label, GroupName = group, IsChecked = id == current };
-            item.Click += (_, _) => choose(id);
-            menu.Items.Add(item);
+            var audioMenu = new MenuFlyoutSubItem { Text = Fr.Audio };
+            foreach (var t in detail.Audio) audioMenu.Items.Add(Radio(t.Label, group + "a", t.Index == audioIndex, () => ChooseTrack(t.Index, subtitleIndex)));
+            menu.Items.Add(audioMenu);
         }
-        if (withNone) Add(Fr.NoSubtitles, -1);
-        foreach (var t in tracks) Add(t.Name, t.Id);
-        return menu;
+        if (detail.Subtitles.Count > 0)
+        {
+            var subtitleMenu = new MenuFlyoutSubItem { Text = Fr.Subtitles };
+            subtitleMenu.Items.Add(Radio(Fr.NoSubtitles, group + "s", subtitleIndex is null, () => ChooseTrack(audioIndex, null)));
+            foreach (var t in detail.Subtitles) subtitleMenu.Items.Add(Radio(t.Label, group + "s", t.Index == subtitleIndex, () => ChooseTrack(audioIndex, t.Index)));
+            menu.Items.Add(subtitleMenu);
+        }
+        SettingsButton.Flyout = menu;
+    }
+
+    static RadioMenuFlyoutItem Radio(string text, string group, bool on, Action click)
+    {
+        var item = new RadioMenuFlyoutItem { Text = text, GroupName = group, IsChecked = on };
+        item.Click += (_, _) => click();
+        return item;
+    }
+
+    /// <summary>The original file switches track in place; a converted stream is restarted because the server picks the tracks.</summary>
+    void ChooseTrack(int? audio, int? subtitle)
+    {
+        if (audio == audioIndex && subtitle == subtitleIndex) return;
+        if (Transcoding) { Switch(quality, audio, subtitle); return; }
+        (audioIndex, subtitleIndex) = (audio, subtitle);
+        if (player is not null) { ApplyAudio(); ApplySubtitle(); }
+        BuildSettingsMenu();
+    }
+
+    /// <summary>Starts the stream again with other settings at the second we are at, remembering what to go back to.</summary>
+    void Switch(StreamQuality newQuality, int? audio, int? subtitle)
+    {
+        if (player is null || (newQuality == quality && audio == audioIndex && subtitle == subtitleIndex)) return;
+        var position = PositionMs;
+        before = (quality, audioIndex, subtitleIndex, position);
+        (quality, audioIndex, subtitleIndex) = (newQuality, audio, subtitle);
+        userSwitch = true;
+        StartMedia(position);
+        BuildSettingsMenu();
+    }
+
+    /// <summary>
+    /// The stream did not start. If the user had just asked for it: say so and go back to what was playing, at the same second.
+    /// Otherwise (first start, or going back also failed): the "Lecture impossible" screen.
+    /// </summary>
+    void OnStreamFailed()
+    {
+        if (failed) return;
+        if (userSwitch && before is { } was)
+        {
+            userSwitch = false;
+            before = null;
+            Notice(Fr.QualityChangeFailed);
+            (quality, audioIndex, subtitleIndex) = (was.Quality, was.Audio, was.Subtitle);
+            StartMedia(was.PositionMs);
+            BuildSettingsMenu();
+            return;
+        }
+        Fail();
+    }
+
+    void Notice(string text)
+    {
+        NoticeText.Text = text;
+        NoticeBox.Visibility = Visibility.Visible;
+        noticeTimer?.Stop();
+        noticeTimer = DispatcherQueue.CreateTimer();
+        noticeTimer.Interval = TimeSpan.FromSeconds(5);
+        noticeTimer.IsRepeating = false;
+        noticeTimer.Tick += (_, _) => NoticeBox.Visibility = Visibility.Collapsed;
+        noticeTimer.Start();
     }
 
     // Review focus: a stream that will not start must not leave a frozen black player.
@@ -186,13 +333,17 @@ public sealed partial class PlayerPage : Page
     {
         tick?.Stop();
         hideTimer?.Stop();
-        if (playing && reporter is not null) _ = reporter.StopAsync(TimeSpan.FromMilliseconds(lastTimeMs).Ticks, CancellationToken.None);
+        seekTimer?.Stop();
+        noticeTimer?.Stop();
+        if (resumeApplied && reporter is not null) _ = reporter.StopAsync(TimeSpan.FromMilliseconds(lastPositionMs).Ticks, CancellationToken.None);
         var (p, m, l) = (player, media, lib);
-        player = null; media = null; lib = null; playing = false;
+        player = null; media = null; lib = null; playing = false; resumeApplied = false;
         if (video is not null) video.MediaPlayer = null;
         // Stopping can block for a moment: keep it off the interface thread.
         Task.Run(() => { try { p?.Stop(); } catch (Exception) { } p?.Dispose(); m?.Dispose(); l?.Dispose(); });
     }
+
+    // ----- controls -----
 
     void SetControls(bool visible)
     {
@@ -212,8 +363,8 @@ public sealed partial class PlayerPage : Page
         switch (e.Key)
         {
             case VirtualKey.Space: PlayPause_Click(sender, e); break;
-            case VirtualKey.Left: Skip(-10); break;
-            case VirtualKey.Right: Skip(10); break;
+            case VirtualKey.Left: SeekTo(PositionMs - 10_000); break;
+            case VirtualKey.Right: SeekTo(PositionMs + 10_000); break;
             case VirtualKey.F: SetFullscreen(!IsFullscreen); break;
             case VirtualKey.Escape: if (IsFullscreen) SetFullscreen(false); else Navigation.Back(); break;
             default: return;
@@ -229,22 +380,26 @@ public sealed partial class PlayerPage : Page
         Report();
     }
 
-    void SkipBack_Click(object sender, RoutedEventArgs e) => Skip(-10);
+    void SkipBack_Click(object sender, RoutedEventArgs e) => SeekTo(PositionMs - 10_000);
 
-    void SkipForward_Click(object sender, RoutedEventArgs e) => Skip(10);
+    void SkipForward_Click(object sender, RoutedEventArgs e) => SeekTo(PositionMs + 10_000);
 
-    void Skip(int seconds)
+    /// <summary>Moves to a second of the film. In a converted stream that means starting it again from there.</summary>
+    void SeekTo(long ms)
     {
-        if (player is null || player.Length <= 0) return;
-        player.Time = Math.Clamp(player.Time + seconds * 1000L, 0, player.Length);
+        if (player is null || LengthMs <= 0) return;
+        ms = Math.Clamp(ms, 0, LengthMs);
+        player.Time = ms;
+        lastPositionMs = ms;
         Report();
     }
 
     void Scrub_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
-        if (updatingScrubber || player is null || player.Length <= 0) return;
-        player.Position = (float)(e.NewValue / 1000);
-        Report();
+        if (updatingScrubber || player is null || LengthMs <= 0) return;
+        scrubTargetMs = (long)(e.NewValue / 1000 * LengthMs);
+        seekTimer?.Stop(); // wait for the drag to settle: a converted stream restarts at each seek
+        seekTimer?.Start();
     }
 
     void Volume_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)

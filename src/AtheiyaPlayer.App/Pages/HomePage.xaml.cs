@@ -20,6 +20,7 @@ public sealed partial class HomePage : Page
         InitializeComponent();
         HeroKicker.Text = Fr.HomeTonight.ToUpperInvariant();
         HeroPlayLabel.Text = Fr.Play;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(HeroPlay, Fr.Play);
         ResumeTitle.Text = Fr.HomeResume;
         RetryButton.Content = Fr.Retry;
     }

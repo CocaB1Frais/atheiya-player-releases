@@ -16,7 +16,7 @@ public class QualityTests
     {
         var client = await SignedIn();
 
-        var url = client.StreamUrl("i1", "m1", StreamQualities.Original, audioStreamIndex: 1, subtitleStreamIndex: 3, startTicks: 999).ToString();
+        var url = client.StreamUrl("i1", "m1", StreamQualities.Original, audioStreamIndex: 1, subtitleStreamIndex: 3).ToString();
 
         Assert.StartsWith("https://jf.test/Videos/i1/stream?", url);
         Assert.Contains("static=true", url);
@@ -30,7 +30,7 @@ public class QualityTests
     {
         var client = await SignedIn();
 
-        var url = client.StreamUrl("i1", "m1", StreamQualities.P720, null, null, 0).ToString();
+        var url = client.StreamUrl("i1", "m1", StreamQualities.P720, null, null).ToString();
 
         Assert.StartsWith("https://jf.test/Videos/i1/master.m3u8?", url);
         Assert.Contains("MediaSourceId=m1", url);
@@ -38,17 +38,20 @@ public class QualityTests
         Assert.Contains("VideoCodec=h264", url);
         Assert.Contains("AudioCodec=aac", url);
         Assert.Contains("SegmentContainer=ts", url);
-        Assert.Contains("api_key=t1", url);
+        // Willy's server refuses "api_key" on the HLS route (401) but accepts "ApiKey" (200); direct play takes "api_key".
+        Assert.Contains("ApiKey=t1", url);
+        Assert.DoesNotContain("api_key=", url);
     }
 
     [Fact]
-    public async Task StreamUrl_carries_position_and_tracks_when_converting()
+    public async Task StreamUrl_carries_the_tracks_but_no_start_time_when_converting()
     {
         var client = await SignedIn();
 
-        var url = client.StreamUrl("i1", "m1", StreamQualities.P480, 1, 3, 123).ToString();
+        var url = client.StreamUrl("i1", "m1", StreamQualities.P480, 1, 3).ToString();
 
-        Assert.Contains("StartTimeTicks=123", url);
+        // The real server answers 400 to any HLS segment of a stream that has a start time: the playlist covers the whole film.
+        Assert.DoesNotContain("StartTimeTicks", url);
         Assert.Contains("AudioStreamIndex=1", url);
         Assert.Contains("SubtitleStreamIndex=3", url);
         Assert.Contains("SubtitleMethod=Encode", url);
@@ -60,7 +63,7 @@ public class QualityTests
     {
         var client = await SignedIn();
 
-        var url = client.StreamUrl("i1", "m1", StreamQualities.P1080, null, null, 0).ToString();
+        var url = client.StreamUrl("i1", "m1", StreamQualities.P1080, null, null).ToString();
 
         Assert.DoesNotContain("SubtitleStreamIndex", url);
         Assert.DoesNotContain("SubtitleMethod", url);

@@ -55,6 +55,9 @@ static class Fr
     public const string RuntimeHoursMinutes = "{0} h {1:00}";
     public const string RuntimeMinutes = "{0} min";
     public const string PlaybackFailed = "Lecture impossible";
+    public const string QualityChangeFailed = "Impossible de changer la qualité : retour au flux précédent.";
+    public const string Converting = "Conversion {0}";
+    public const string SettingsLabel = "Réglages";
     public const string SkipBack = "Reculer de 10 secondes";
     public const string SkipForward = "Avancer de 10 secondes";
     public const string PlayPause = "Lecture ou pause";
