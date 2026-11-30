@@ -89,6 +89,27 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task SignInWithPassword_returns_Failed_when_the_server_errors()
+    {
+        var (auth, store, _) = Make(new FakeServer().On("POST", "/Users/AuthenticateByName", "{}", HttpStatusCode.BadGateway));
+
+        Assert.Equal(SignInOutcome.Failed, await auth.SignInWithPasswordAsync("willy", "pw", CancellationToken.None));
+        Assert.Null(store.Saved);
+    }
+
+    [Fact]
+    public async Task SignInWithQuickConnect_returns_Failed_when_quick_connect_is_turned_off()
+    {
+        // Jellyfin answers 401 to /QuickConnect/Initiate when the feature is off.
+        var (auth, store, _) = Make(new FakeServer().On("POST", "/QuickConnect/Initiate", "{}", HttpStatusCode.Unauthorized));
+
+        var outcome = await auth.SignInWithQuickConnectAsync(_ => Task.CompletedTask, CancellationToken.None);
+
+        Assert.Equal(SignInOutcome.Failed, outcome);
+        Assert.Null(store.Saved);
+    }
+
+    [Fact]
     public async Task SignInWithQuickConnect_shows_code_then_saves_session_after_approval()
     {
         var server = new FakeServer()

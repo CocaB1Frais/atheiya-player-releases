@@ -59,6 +59,36 @@ public class JellyfinClientTests
         await Assert.ThrowsAsync<SessionExpiredException>(() => client.GetResumeAsync(CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task Http5xx_throws_ServerUnreachableException(HttpStatusCode status)
+    {
+        // The proxy is up but Jellyfin is down or restarting: the app must show "serveur injoignable", not an empty window.
+        var (client, _) = await SignedIn(s => s.On("GET", "/UserItems/Resume", "{}", status));
+
+        await Assert.ThrowsAsync<ServerUnreachableException>(() => client.GetResumeAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Login_with_a_5xx_throws_ServerUnreachableException()
+    {
+        var server = new FakeServer().On("POST", "/Users/AuthenticateByName", "{}", HttpStatusCode.BadGateway);
+
+        await Assert.ThrowsAsync<ServerUnreachableException>(() =>
+            FakeServer.Client(server).LoginAsync("willy", "pw", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Request_without_a_session_throws_SessionExpiredException()
+    {
+        // After a 401 the app signs out; a page still loading must get an error the app knows, not a crash.
+        var client = FakeServer.Client(new FakeServer());
+
+        await Assert.ThrowsAsync<SessionExpiredException>(() => client.GetResumeAsync(CancellationToken.None));
+    }
+
     [Fact]
     public async Task ConnectionRefused_throws_ServerUnreachableException()
     {

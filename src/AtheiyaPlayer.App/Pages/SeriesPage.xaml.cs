@@ -199,7 +199,7 @@ public sealed partial class SeriesPage : Page
         StatusText.Visibility = Visibility.Collapsed;
         ItemDetail? detail = null;
         if (!await Navigation.RunAsync(async () => detail = await AppServices.Client.GetDetailAsync(episode.Id, leaving.Token), text => Show(StatusText, text)) || detail is null) return;
-        if (!detail.DirectPlayable) { Show(StatusText, Fr.NoPlayableFile); return; }
+        if (detail.MediaSourceId.Length == 0) { Show(StatusText, Fr.NoPlayableFile); return; }
         Navigation.Open(typeof(PlayerPage), new PlayerArgs(detail, StreamQualities.Auto(detail.DirectPlayable), detail.DefaultAudioIndex, detail.DefaultSubtitleIndex, episode.ResumePercent ?? 0));
     }
 

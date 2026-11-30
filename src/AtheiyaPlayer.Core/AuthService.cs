@@ -48,7 +48,8 @@ public sealed class AuthService(JellyfinClient client, ITokenStore store, TimeSp
             }
         }
         catch (OperationCanceledException) { return SignInOutcome.Cancelled; }
-        catch (Exception e) when (e is LoginFailedException or ServerUnreachableException) { return SignInOutcome.Failed; }
+        // 401 on /QuickConnect/Initiate means the server has Quick Connect turned off.
+        catch (Exception e) when (e is LoginFailedException or ServerUnreachableException or SessionExpiredException) { return SignInOutcome.Failed; }
     }
 
     /// <summary>Loads the saved session and checks its token. Null when none or refused; throws ServerUnreachableException

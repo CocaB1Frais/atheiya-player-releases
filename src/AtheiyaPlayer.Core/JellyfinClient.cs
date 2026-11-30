@@ -215,7 +215,8 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         return new Uri($"{ServerUrl}/Videos/{Uri.EscapeDataString(itemId)}/master.m3u8?{query}");
     }
 
-    JellyfinSession RequireSession() => Session ?? throw new InvalidOperationException("Not signed in");
+    // No session means we signed out (a 401 elsewhere): pages still loading get the error the app already maps to "back to sign-in".
+    JellyfinSession RequireSession() => Session ?? throw new SessionExpiredException();
 
     JellyfinSession ReadAuthentication(JsonDocument d)
     {
@@ -334,6 +335,8 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         {
             if (res.StatusCode == HttpStatusCode.Unauthorized)
                 throw signInCall ? new LoginFailedException() : new SessionExpiredException();
+            // The proxy answers while Jellyfin is down or restarting: that is "server unreachable", not a failure to show as an error page.
+            if ((int)res.StatusCode >= 500) throw new ServerUnreachableException(new HttpRequestException($"HTTP {(int)res.StatusCode}"));
             res.EnsureSuccessStatusCode();
             return res;
         }

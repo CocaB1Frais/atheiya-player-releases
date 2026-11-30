@@ -163,7 +163,7 @@ public sealed partial class DetailPage : Page
         if (d.Video is not null) metaPanel.Children.Add(Badge(d.Video));
 
         // Buttons.
-        var playable = d.DirectPlayable && d.MediaSourceId.Length > 0;
+        var playable = d.MediaSourceId.Length > 0; // not Direct Play: the server converts (Auto picks 1080p)
         playButton.IsEnabled = playable;
         playLabel.Text = d.ResumePercent > 1 ? Fr.Resume : Fr.Play;
         AutomationProperties.SetName(playButton, playLabel.Text);

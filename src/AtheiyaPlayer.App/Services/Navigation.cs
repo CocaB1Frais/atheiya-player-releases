@@ -45,6 +45,7 @@ static class Navigation
     public static async Task<bool> RunAsync(Func<Task> work, Action<string> showMessage)
     {
         try { await work(); return true; }
+        catch (OperationCanceledException) { /* the page was left while loading: nothing to show */ }
         catch (SessionExpiredException) { SessionExpired?.Invoke(); }
         catch (ServerUnreachableException) { showMessage(Fr.ServerUnreachable); }
         catch (HttpRequestException) { showMessage(Fr.ServerFailed); }
