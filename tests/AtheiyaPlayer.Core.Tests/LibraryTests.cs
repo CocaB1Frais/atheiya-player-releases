@@ -27,6 +27,23 @@ public class LibraryTests
         Assert.Contains("userId=u1", Query(server));
     }
 
+    [Theory]
+    [InlineData("movies", true)]
+    [InlineData("tvshows", true)]
+    [InlineData("homevideos", true)]
+    [InlineData("mixed", true)]
+    [InlineData("", true)]
+    [InlineData("music", false)]
+    [InlineData("books", false)]
+    [InlineData("livetv", false)]
+    [InlineData("photos", false)]
+    [InlineData("playlists", false)]
+    [InlineData("boxsets", false)]
+    public void Library_IsBrowsable_only_for_film_and_show_kinds(string kind, bool expected)
+    {
+        Assert.Equal(expected, new Library("l", "Nom", kind).IsBrowsable);
+    }
+
     [Fact]
     public async Task GetItemsAsync_sends_paging_sort_and_filters()
     {

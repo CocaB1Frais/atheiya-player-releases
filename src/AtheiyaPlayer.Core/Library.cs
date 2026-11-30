@@ -1,7 +1,11 @@
 namespace AtheiyaPlayer.Core;
 
 /// <param name="Kind">The server's collection type ("movies", "tvshows", "music", ...), or "" when it has none.</param>
-public sealed record Library(string Id, string Name, string Kind);
+public sealed record Library(string Id, string Name, string Kind)
+{
+    /// <summary>Films and shows (and anything untyped) are browsable; music, books, live TV, photos and collections are not (yet).</summary>
+    public bool IsBrowsable => Kind is "movies" or "tvshows" or "homevideos" or "mixed" or "";
+}
 
 /// <summary>What to list: one library or everything, filtered and sorted by the server, one page at a time.</summary>
 public sealed record ItemQuery(

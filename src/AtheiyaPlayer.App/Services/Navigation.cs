@@ -18,8 +18,21 @@ static class Navigation
 
     public static Action? SignOutRequested { get; set; }
 
+    /// <summary>Set by the shell: shows a library as a section of its own (it highlights Bibliothèques and clears the back stack).</summary>
+    public static Action<Library>? LibraryOpener { get; set; }
+
+    /// <summary>The Favoris tile and page: the same list page as a library, filtered on favorites.</summary>
+    public static readonly Library FavoritesLibrary = new("favorites", Fr.NavFavorites, "");
+
     public static void Open(Type page, object? parameter = null) =>
         Content?.Navigate(page, parameter, new DrillInNavigationTransitionInfo());
+
+    /// <summary>A series opens its seasons and episodes, anything else its detail page. The parameter is the item id.</summary>
+    public static void OpenItem(MediaItem item) => Open(item.Kind == "Series" ? typeof(Pages.SeriesPage) : typeof(Pages.DetailPage), item.Id);
+
+    public static void OpenLibrary(Library library) => LibraryOpener?.Invoke(library);
+
+    public static void OpenSearch() => Open(typeof(Pages.SearchPage));
 
     public static bool Back()
     {

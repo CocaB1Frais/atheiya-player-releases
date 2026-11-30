@@ -1,56 +1,80 @@
+using AtheiyaPlayer.Core;
+using AtheiyaPlayer_App.Controls;
 using AtheiyaPlayer_App.Pages;
 using AtheiyaPlayer_App.Services;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 
 namespace AtheiyaPlayer_App;
 
-/// <summary>The signed-in frame: pill navigation on top, the current page below.</summary>
+/// <summary>The signed-in frame: pill navigation on top (Accueil, Bibliothèques, Demandes, Téléchargements), the current page below.</summary>
 public sealed partial class ShellPage : Page
 {
-    // Films, Series, Requests and Downloads pages belong to later plans: they show a placeholder for now.
-    static readonly (string Label, Type Page)[] Items =
-    [
-        (Fr.NavHome, typeof(HomePage)),
-        (Fr.NavMovies, typeof(ComingSoonPage)),
-        (Fr.NavSeries, typeof(ComingSoonPage)),
-        (Fr.NavRequests, typeof(ComingSoonPage)),
-        (Fr.NavDownloads, typeof(ComingSoonPage)),
-    ];
+    enum Section { Home, Libraries, Requests, Downloads }
 
-    readonly List<Button> buttons = [];
+    readonly Dictionary<Section, Button> buttons = [];
+    readonly Flyout librariesFlyout = new();
 
     public ShellPage()
     {
         InitializeComponent();
         SignOutItem.Text = Fr.SignOut;
+        AutomationProperties.SetName(SearchButton, Fr.Search);
+        AutomationProperties.SetName(AvatarButton, Fr.Account);
         Navigation.Content = ContentFrame;
+        Navigation.LibraryOpener = ShowLibrary;
         // The player is full screen: no navigation bar over the picture.
         ContentFrame.Navigated += (_, e) => NavBar.Visibility = e.SourcePageType == typeof(PlayerPage) ? Visibility.Collapsed : Visibility.Visible;
-        for (var i = 0; i < Items.Length; i++)
-        {
-            var index = i;
-            var button = new Button { Content = Items[i].Label, Style = (Style)Application.Current.Resources["NavItemButton"] };
-            button.Click += (_, _) => Select(index);
-            buttons.Add(button);
-            NavItems.Children.Add(button);
-        }
-        Select(0);
+
+        Add(Section.Home, Fr.NavHome, () => ShowPage(Section.Home, typeof(HomePage), Fr.NavHome));
+        var libraries = Add(Section.Libraries, Fr.NavLibraries + " ▾", null);
+        Add(Section.Requests, Fr.NavRequests, () => ShowPage(Section.Requests, typeof(ComingSoonPage), Fr.NavRequests));
+        Add(Section.Downloads, Fr.NavDownloads, () => ShowPage(Section.Downloads, typeof(ComingSoonPage), Fr.NavDownloads));
+
+        var panel = new LibrariesPanel();
+        panel.Chosen += lib => { librariesFlyout.Hide(); Navigation.OpenLibrary(lib); };
+        librariesFlyout.Content = panel;
+        // A flyout sizes itself to its content, so without a width the tiles would stay on one row, clipped.
+        librariesFlyout.Opening += (_, _) => panel.Width = Math.Clamp(ActualWidth - 96, 360, 900);
+        librariesFlyout.Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Bottom;
+        librariesFlyout.FlyoutPresenterStyle = (Style)Application.Current.Resources["GlassFlyoutPresenter"];
+        libraries.Flyout = librariesFlyout;
+
+        ShowPage(Section.Home, typeof(HomePage), Fr.NavHome);
     }
 
-    void Select(int index)
+    Button Add(Section section, string label, Action? onClick)
     {
-        for (var i = 0; i < buttons.Count; i++)
-        {
-            var on = i == index;
-            buttons[i].Background = new SolidColorBrush(on ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Transparent);
-            buttons[i].Foreground = new SolidColorBrush(on ? Windows.UI.Color.FromArgb(255, 17, 17, 17) : Windows.UI.Color.FromArgb(255, 166, 168, 187));
-        }
-        ContentFrame.BackStack.Clear();
-        ContentFrame.Navigate(Items[index].Page, Items[index].Label, new SuppressNavigationTransitionInfo());
+        var button = new Button { Content = label, Style = (Style)Application.Current.Resources["NavItemButton"] };
+        if (onClick is not null) button.Click += (_, _) => onClick();
+        buttons[section] = button;
+        NavItems.Children.Add(button);
+        return button;
     }
+
+    void Highlight(Section section)
+    {
+        foreach (var (s, button) in buttons)
+        {
+            var on = s == section;
+            button.Background = new SolidColorBrush(on ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Transparent);
+            button.Foreground = new SolidColorBrush(on ? Windows.UI.Color.FromArgb(255, 17, 17, 17) : Windows.UI.Color.FromArgb(255, 166, 168, 187));
+        }
+    }
+
+    void ShowPage(Section section, Type page, object parameter)
+    {
+        Highlight(section);
+        ContentFrame.BackStack.Clear();
+        ContentFrame.Navigate(page, parameter, new SuppressNavigationTransitionInfo());
+    }
+
+    void ShowLibrary(Library library) => ShowPage(Section.Libraries, typeof(LibraryPage), library);
+
+    void Search_Click(object sender, RoutedEventArgs e) => Navigation.OpenSearch();
 
     void SignOut_Click(object sender, RoutedEventArgs e) => Navigation.SignOutRequested?.Invoke();
 }

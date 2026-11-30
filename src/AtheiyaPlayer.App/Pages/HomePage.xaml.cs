@@ -10,7 +10,7 @@ namespace AtheiyaPlayer_App.Pages;
 public sealed partial class HomePage : Page
 {
     readonly CancellationTokenSource leaving = new();
-    string? heroId;
+    MediaItem? heroItem;
 
     public HomePage()
     {
@@ -57,7 +57,7 @@ public sealed partial class HomePage : Page
 
     void ShowHero(MediaItem item)
     {
-        heroId = item.Id;
+        heroItem = item;
         var card = new CardVm(item);
         HeroPlaceholder.Fill = card.Placeholder;
         HeroTitle.Text = item.Name;
@@ -96,10 +96,10 @@ public sealed partial class HomePage : Page
 
     async void Retry_Click(object sender, RoutedEventArgs e) => await LoadAsync();
 
-    void Card_Click(object sender, RoutedEventArgs e) => Navigation.Open(typeof(DetailPage), ((FrameworkElement)sender).Tag);
+    void Card_Click(object sender, RoutedEventArgs e) => Navigation.OpenItem(((CardVm)((FrameworkElement)sender).Tag).Item);
 
     void HeroPlay_Click(object sender, RoutedEventArgs e)
     {
-        if (heroId is not null) Navigation.Open(typeof(DetailPage), heroId);
+        if (heroItem is not null) Navigation.OpenItem(heroItem);
     }
 }

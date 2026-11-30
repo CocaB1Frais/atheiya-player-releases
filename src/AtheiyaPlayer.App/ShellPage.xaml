@@ -20,19 +20,25 @@
                     Background="{StaticResource GlassBrush}" BorderBrush="{StaticResource GlassBorder}">
                 <StackPanel x:Name="NavItems" Orientation="Horizontal" Spacing="2" />
             </Border>
-            <Button Grid.Column="2" x:Name="AvatarButton" HorizontalAlignment="Right" Width="40" Height="40"
-                    Style="{StaticResource GhostPillButton}" Padding="0" CornerRadius="20">
-                <FontIcon Glyph="&#xE77B;" FontSize="18" />
-                <Button.Flyout>
-                    <MenuFlyout>
-                        <MenuFlyoutItem x:Name="SignOutItem" Click="SignOut_Click">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Glyph="&#xE7E8;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                    </MenuFlyout>
-                </Button.Flyout>
-            </Button>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                <Button x:Name="SearchButton" Width="40" Height="40" Padding="0" CornerRadius="20"
+                        Style="{StaticResource GhostPillButton}" Click="Search_Click">
+                    <FontIcon Glyph="&#xE721;" FontSize="17" />
+                </Button>
+                <Button x:Name="AvatarButton" Width="40" Height="40" Padding="0" CornerRadius="20"
+                        Style="{StaticResource GhostPillButton}">
+                    <FontIcon Glyph="&#xE77B;" FontSize="18" />
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem x:Name="SignOutItem" Click="SignOut_Click">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE7E8;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
         </Grid>
     </Grid>
 </Page>

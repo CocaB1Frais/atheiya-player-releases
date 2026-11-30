@@ -59,6 +59,11 @@ static class Fr
     public const string PlayPause = "Lecture ou pause";
     public const string Fullscreen = "Plein écran";
     public const string VolumeLabel = "Volume";
+    public const string NavLibraries = "Bibliothèques";
+    public const string NavFavorites = "Favoris";
+    public const string Search = "Rechercher";
+    public const string Account = "Compte";
+    public const string LibrariesNone = "Aucune bibliothèque à afficher.";
     public const string SignOut = "Se déconnecter";
     public const string ComingSoon = "bientôt disponible";
 }

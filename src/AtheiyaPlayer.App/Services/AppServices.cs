@@ -14,9 +14,25 @@ static class AppServices
     public static readonly AuthService Auth;
     public static readonly ImageCache Images;
 
+    static Task<IReadOnlyList<Library>>? libraries;
+
+    /// <summary>The libraries to show (films and shows), read from the server once per session.</summary>
+    public static async Task<IReadOnlyList<Library>> GetLibrariesAsync(CancellationToken ct)
+    {
+        var task = libraries ??= LoadLibrariesAsync();
+        try { return await task.WaitAsync(ct); }
+        catch (Exception e) when (e is not OperationCanceledException) { libraries = null; throw; } // let the next call retry
+    }
+
+    static async Task<IReadOnlyList<Library>> LoadLibrariesAsync()
+    {
+        return (await Client.GetLibrariesAsync(CancellationToken.None)).Where(l => l.IsBrowsable).ToList();
+    }
+
     /// <summary>Forgets the session, and the Atheiya sign-in kept by the browser profile (else the next sign-in is automatic).</summary>
     public static void SignOut()
     {
+        libraries = null;
         Auth.SignOut();
         try { Directory.Delete(Path.Combine(DataDir, "webview"), true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* not created, or still in use: harmless */ }

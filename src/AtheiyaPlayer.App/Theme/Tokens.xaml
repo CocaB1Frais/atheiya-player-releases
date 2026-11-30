@@ -67,6 +67,15 @@
         <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
 
+    <Style x:Key="GlassFlyoutPresenter" TargetType="FlyoutPresenter">
+        <Setter Property="Background" Value="#F2181C36" />
+        <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="22" />
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="MaxWidth" Value="1000" />
+    </Style>
+
     <!-- A poster or a card that opens something: a real Button, so the keyboard reaches it. -->
     <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
         <Setter Property="Background" Value="Transparent" />

@@ -10,7 +10,7 @@
     <Page.Resources>
         <!-- 300 x 170 card with a progress bar (Reprendre la lecture) -->
         <DataTemplate x:Key="LandscapeCard" x:DataType="vm:CardVm">
-            <Button Style="{StaticResource CardButton}" Tag="{x:Bind Id}" Click="Card_Click" AutomationProperties.Name="{x:Bind Title}">
+            <Button Style="{StaticResource CardButton}" Tag="{x:Bind}" Click="Card_Click" AutomationProperties.Name="{x:Bind Title}">
                 <StackPanel Width="300" Spacing="8">
                     <Grid Height="170" CornerRadius="16">
                         <Rectangle Fill="{x:Bind Placeholder}" />
@@ -30,7 +30,7 @@
 
         <!-- 176 x 264 poster (Ajoutés récemment) -->
         <DataTemplate x:Key="PosterCard" x:DataType="vm:CardVm">
-            <Button Style="{StaticResource CardButton}" Tag="{x:Bind Id}" Click="Card_Click" AutomationProperties.Name="{x:Bind Title}">
+            <Button Style="{StaticResource CardButton}" Tag="{x:Bind}" Click="Card_Click" AutomationProperties.Name="{x:Bind Title}">
                 <Grid Width="176" Height="264" CornerRadius="16">
                     <Rectangle Fill="{x:Bind Placeholder}" />
                     <Image Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />

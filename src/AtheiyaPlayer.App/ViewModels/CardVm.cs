@@ -14,6 +14,7 @@ public sealed class CardVm(MediaItem item) : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    public MediaItem Item => item;
     public string Id => item.Id;
     public string Title => item.Name;
     public string Subtitle => item.ResumePercent is { } p
@@ -21,6 +22,8 @@ public sealed class CardVm(MediaItem item) : INotifyPropertyChanged
         : string.Join(" · ", new[] { KindLabel(item.Kind), item.Year }.Where(s => !string.IsNullOrEmpty(s)));
     public double Progress => item.ResumePercent ?? 0;
     public Visibility ProgressVisibility => item.ResumePercent is null ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility PlayedVisibility => item.Played ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility FavoriteVisibility => item.IsFavorite ? Visibility.Visible : Visibility.Collapsed;
 
     public ImageSource? Image
     {
@@ -35,22 +38,7 @@ public sealed class CardVm(MediaItem item) : INotifyPropertyChanged
 
     public Visibility NoImageVisibility => image is null ? Visibility.Visible : Visibility.Collapsed;
 
-    public Brush Placeholder
-    {
-        get
-        {
-            var hue = Math.Abs(item.Name.Aggregate(17, (h, c) => h * 31 + c)) % 360;
-            return new LinearGradientBrush
-            {
-                StartPoint = new(0.2, 0), EndPoint = new(0.8, 1),
-                GradientStops =
-                {
-                    new GradientStop { Color = Hsl.ToColor(hue, .65, .40), Offset = 0 },
-                    new GradientStop { Color = Hsl.ToColor((hue + 40) % 360, .60, .16), Offset = 1 },
-                },
-            };
-        }
-    }
+    public Brush Placeholder => Gradients.ForName(item.Name);
 
     public static string KindLabel(string kind) => kind switch
     {
