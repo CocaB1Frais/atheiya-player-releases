@@ -25,7 +25,7 @@ static class Navigation
     public static readonly Library FavoritesLibrary = new(Library.FavoritesId, Fr.NavFavorites, "");
 
     public static void Open(Type page, object? parameter = null) =>
-        Content?.Navigate(page, parameter, new DrillInNavigationTransitionInfo());
+        Content?.Navigate(page, parameter, new SuppressNavigationTransitionInfo()); // the page arrival is drawn by Motion.PageEnter
 
     /// <summary>A series opens its seasons and episodes, anything else its detail page. The parameter is the item id.</summary>
     public static void OpenItem(MediaItem item) => Open(item.Kind == "Series" ? typeof(Pages.SeriesPage) : typeof(Pages.DetailPage), item.Id);

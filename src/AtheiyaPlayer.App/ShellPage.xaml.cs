@@ -36,7 +36,12 @@ public sealed partial class ShellPage : Page
         Navigation.Content = ContentFrame;
         Navigation.LibraryOpener = ShowLibrary;
         // The player is full screen: no navigation bar over the picture.
-        ContentFrame.Navigated += (_, e) => NavBar.Visibility = e.SourcePageType == typeof(PlayerPage) ? Visibility.Collapsed : Visibility.Visible;
+        ContentFrame.Navigated += (_, e) =>
+        {
+            NavBar.Visibility = e.SourcePageType == typeof(PlayerPage) ? Visibility.Collapsed : Visibility.Visible;
+            if (e.SourcePageType != typeof(PlayerPage) && e.Content is UIElement page) Motion.PageEnter(page);
+        };
+        Motion.InstallCardMotion(ContentFrame);
 
         Add(Section.Home, Fr.NavHome, () => ShowPage(Section.Home, typeof(HomePage), Fr.NavHome));
         var libraries = Add(Section.Libraries, Fr.NavLibraries + " ▾", null);

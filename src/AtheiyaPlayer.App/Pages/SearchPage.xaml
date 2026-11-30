@@ -50,8 +50,8 @@
                      CornerRadius="24" TextChanged="SearchBox_TextChanged" />
         </StackPanel>
 
-        <ScrollViewer x:Name="GridScroll" Grid.Row="1" Padding="56,6,56,40" VerticalScrollBarVisibility="Auto">
-            <muxc:ItemsRepeater x:Name="PosterGrid" ItemTemplate="{StaticResource PosterCard}" ElementPrepared="PosterGrid_ElementPrepared">
+        <ScrollViewer x:Name="GridScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <muxc:ItemsRepeater x:Name="PosterGrid" Margin="56,14,56,40" ItemTemplate="{StaticResource PosterCard}" ElementPrepared="PosterGrid_ElementPrepared">
                 <muxc:ItemsRepeater.Layout>
                     <muxc:UniformGridLayout MinItemWidth="176" MinItemHeight="308" MinRowSpacing="18" MinColumnSpacing="18" ItemsStretch="Uniform" />
                 </muxc:ItemsRepeater.Layout>

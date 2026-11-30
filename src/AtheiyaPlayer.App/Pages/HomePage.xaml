@@ -79,8 +79,8 @@
 
                 <StackPanel Margin="56,-50,0,48" Spacing="14">
                     <TextBlock x:Name="ResumeTitle" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
-                    <ScrollViewer x:Name="ResumeScroll" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-                        <muxc:ItemsRepeater x:Name="ResumeRepeater" ItemTemplate="{StaticResource LandscapeCard}">
+                    <ScrollViewer x:Name="ResumeScroll" Margin="-8,-12,0,-12" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                        <muxc:ItemsRepeater x:Name="ResumeRepeater" Margin="8,12,0,12" ItemTemplate="{StaticResource LandscapeCard}">
                             <muxc:ItemsRepeater.Layout>
                                 <muxc:StackLayout Orientation="Horizontal" Spacing="16" />
                             </muxc:ItemsRepeater.Layout>
@@ -89,8 +89,8 @@
 
                     <!-- Next episode of each series being watched, hidden when there is none -->
                     <TextBlock x:Name="NextUpTitle" Visibility="Collapsed" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
-                    <ScrollViewer x:Name="NextUpScroll" Visibility="Collapsed" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-                        <muxc:ItemsRepeater x:Name="NextUpRepeater" ItemTemplate="{StaticResource LandscapeCard}">
+                    <ScrollViewer x:Name="NextUpScroll" Margin="-8,-12,0,-12" Visibility="Collapsed" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                        <muxc:ItemsRepeater x:Name="NextUpRepeater" Margin="8,12,0,12" ItemTemplate="{StaticResource LandscapeCard}">
                             <muxc:ItemsRepeater.Layout>
                                 <muxc:StackLayout Orientation="Horizontal" Spacing="16" />
                             </muxc:ItemsRepeater.Layout>

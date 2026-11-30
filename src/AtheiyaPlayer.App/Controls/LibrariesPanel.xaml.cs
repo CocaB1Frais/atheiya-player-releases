@@ -15,6 +15,7 @@ public sealed partial class LibrariesPanel : UserControl
     public LibrariesPanel()
     {
         InitializeComponent();
+        Motion.InstallCardMotion(this);
         Loaded += async (_, _) =>
         {
             leaving = new CancellationTokenSource();

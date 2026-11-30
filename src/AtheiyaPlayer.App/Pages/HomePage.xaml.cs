@@ -76,6 +76,7 @@ public sealed partial class HomePage : Page
 
         var resumeCards = resume.Select(i => new CardVm(i)).ToList();
         ResumeTitle.Visibility = ResumeScroll.Visibility = resumeCards.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Motion.Stagger(ResumeRepeater);
         ResumeRepeater.ItemsSource = resumeCards;
         foreach (var c in resumeCards) _ = LoadImageAsync(c, ImageKind.Backdrop, 170);
         if (resume.Count > 0 && !soft) { ShowHero(resume[0]); Reveal(); }
@@ -104,6 +105,7 @@ public sealed partial class HomePage : Page
         if (leaving.IsCancellationRequested) return;
         var cards = next.Where(n => resume.All(r => r.Id != n.Id)).Select(i => new CardVm(i)).ToList(); // an episode already in "Reprendre" is not shown twice
         NextUpTitle.Visibility = NextUpScroll.Visibility = cards.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Motion.Stagger(NextUpRepeater);
         NextUpRepeater.ItemsSource = cards;
         foreach (var c in cards) _ = LoadImageAsync(c, ImageKind.Backdrop, 170);
         if (cards.Count > 0) Reveal();
@@ -144,11 +146,13 @@ public sealed partial class HomePage : Page
         title.Children.Add(all);
         var repeater = new ItemsRepeater
         {
-            ItemTemplate = (DataTemplate)Resources["PosterCard"], ItemsSource = cards,
+            ItemTemplate = (DataTemplate)Resources["PosterCard"], ItemsSource = cards, Margin = new Thickness(8, 12, 0, 12),
             Layout = new StackLayout { Orientation = Orientation.Horizontal, Spacing = 16 },
         };
+        Motion.Stagger(repeater);
         var scroll = new ScrollViewer
         {
+            Margin = new Thickness(-8, -12, 0, -12), // reaches out where the repeater leaves room for the zoom of a card
             Content = repeater, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Enabled,
             VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
