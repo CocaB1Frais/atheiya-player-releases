@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using AtheiyaPlayer.Core;
 using AtheiyaPlayer_App.Services;
+using AtheiyaPlayer_App.Theme;
 using AtheiyaPlayer_App.ViewModels;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -135,11 +136,7 @@ public sealed partial class LibraryPage : Page
 
     // ----- filters, sort, A to Z -----
 
-    static void Highlight(Button button, bool on)
-    {
-        button.Background = new SolidColorBrush(on ? Microsoft.UI.Colors.White : Windows.UI.Color.FromArgb(0x14, 255, 255, 255));
-        button.Foreground = new SolidColorBrush(on ? Windows.UI.Color.FromArgb(255, 17, 17, 17) : Windows.UI.Color.FromArgb(255, 208, 210, 230));
-    }
+    static void Highlight(Button button, bool on) => Chip.Highlight(button, on);
 
     async Task LoadGenresAsync()
     {

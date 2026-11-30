@@ -78,6 +78,11 @@ static class Fr
     public const string SortRating = "Note";
     public const string NoTitles = "Aucun titre";
     public const string AnimationsLabel = "Animations";
+    public const string SeasonCountOne = "1 saison";
+    public const string SeasonCountMany = "{0} saisons";
+    public const string ResumeEpisode = "Reprendre S{0} · É{1}";
+    public const string PlayEpisode = "Lecture S{0} · É{1}";
+    public const string NoEpisodes = "Aucun épisode";
     public const string CriticsPercent = "Critiques {0} %";
     public const string Restart = "Recommencer";
     public const string MarkPlayed = "Marquer comme vu";

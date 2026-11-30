@@ -16,7 +16,14 @@ public sealed record ItemDetail(
     string? OriginalTitle = null, string? Tagline = null, double? CommunityRating = null, double? CriticRating = null,
     string? OfficialRating = null, IReadOnlyList<string>? Genres = null, IReadOnlyList<string>? Tags = null,
     IReadOnlyList<string>? Studios = null, IReadOnlyList<Person>? People = null, IReadOnlyList<ExternalLink>? Links = null,
-    bool IsFavorite = false, bool Played = false, int? ChildCount = null);
+    bool IsFavorite = false, bool Played = false, int? ChildCount = null)
+{
+    /// <summary>The audio track marked default, else the first one; null when there is none.</summary>
+    public int? DefaultAudioIndex => (Audio.FirstOrDefault(t => t.IsDefault) ?? Audio.FirstOrDefault())?.Index;
+
+    /// <summary>The subtitle track marked default (forced subtitles); null means no subtitles.</summary>
+    public int? DefaultSubtitleIndex => Subtitles.FirstOrDefault(t => t.IsDefault)?.Index;
+}
 
 /// <param name="Type">"Actor", "Director", "Writer", ...</param>
 public sealed record Person(string Id, string Name, string? Role, string Type, string? ImageTag);

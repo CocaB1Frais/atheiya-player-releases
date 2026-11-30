@@ -106,6 +106,40 @@ public class DetailInfoTests
     }
 
     [Fact]
+    public async Task GetDetailAsync_exposes_the_default_audio_and_subtitle_tracks()
+    {
+        const string withDefaults = """
+        {"Id":"d1","Name":"D","Type":"Episode","ImageTags":{},"BackdropImageTags":[],"MediaSources":[{"Id":"m","MediaStreams":[
+          {"Type":"Audio","Index":1,"DisplayTitle":"A1"},{"Type":"Audio","Index":2,"DisplayTitle":"A2","IsDefault":true},
+          {"Type":"Subtitle","Index":3,"DisplayTitle":"S1","IsDefault":true},{"Type":"Subtitle","Index":4,"DisplayTitle":"S2"}]}]}
+        """;
+        const string noDefaults = """
+        {"Id":"d2","Name":"D","Type":"Episode","ImageTags":{},"BackdropImageTags":[],"MediaSources":[{"Id":"m","MediaStreams":[
+          {"Type":"Audio","Index":1,"DisplayTitle":"A1"},{"Type":"Audio","Index":2,"DisplayTitle":"A2"},{"Type":"Subtitle","Index":3,"DisplayTitle":"S1"}]}]}
+        """;
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items/d1", withDefaults).On("GET", "/Items/d2", noDefaults));
+
+        var a = await client.GetDetailAsync("d1", CancellationToken.None);
+        var b = await client.GetDetailAsync("d2", CancellationToken.None);
+
+        Assert.Equal(2, a.DefaultAudioIndex);
+        Assert.Equal(3, a.DefaultSubtitleIndex);
+        Assert.Equal(1, b.DefaultAudioIndex);   // none marked: the first audio track
+        Assert.Null(b.DefaultSubtitleIndex);    // none marked: no subtitles
+    }
+
+    [Fact]
+    public async Task GetDetailAsync_has_no_default_tracks_for_an_item_without_streams()
+    {
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items/i2", """{"Id":"i2","Name":"Minimal","Type":"Movie","ImageTags":{},"BackdropImageTags":[]}"""));
+
+        var d = await client.GetDetailAsync("i2", CancellationToken.None);
+
+        Assert.Null(d.DefaultAudioIndex);
+        Assert.Null(d.DefaultSubtitleIndex);
+    }
+
+    [Fact]
     public async Task GetDetailAsync_reads_favorite_and_played()
     {
         var (client, _) = await SignedIn(s => s.On("GET", "/Items/i1", Film));
