@@ -27,6 +27,8 @@ public sealed partial class ShellPage : Page
         DesktopMenuItem.Text = Fr.DesktopMenuLabel;
         DesktopMenuItem.IsChecked = DesktopMenu.Enabled;
         DesktopMenu.Refresh();
+        BuildLanguageMenu(AudioLanguageMenu, Fr.AudioLanguageLabel, withNone: false, () => Preferences.AudioLanguage, Preferences.SaveAudioLanguage);
+        BuildLanguageMenu(SubtitleLanguageMenu, Fr.SubtitleLanguageLabel, withNone: true, () => Preferences.SubtitleLanguage, Preferences.SaveSubtitleLanguage);
         VersionItem.Text = string.Format(Fr.VersionLabel, Updater.Version);
         _ = RefreshUpdateAsync(); // at launch, silently
         AutomationProperties.SetName(SearchButton, Fr.Search);
@@ -119,6 +121,22 @@ public sealed partial class ShellPage : Page
         UpdateStatus.Text = Fr.UpdateReady;
         while (ContentFrame.SourcePageType == typeof(PlayerPage)) await Task.Delay(1000);
         Updater.ApplyAndRestart(); // the app closes here
+    }
+
+    /// <summary>A submenu of radio items: automatic, the languages, and for subtitles "Aucun". The choice is saved on click.</summary>
+    static void BuildLanguageMenu(MenuFlyoutSubItem menu, string title, bool withNone, Func<string> current, Action<string> save)
+    {
+        menu.Text = title;
+        var group = Guid.NewGuid().ToString("N");
+        var choices = new List<(string Key, string Label)> { ("", Fr.LangAuto) };
+        if (withNone) choices.Add((Languages.None, Fr.NoSubtitles));
+        choices.AddRange([("fr", Fr.LangFrench), ("en", Fr.LangEnglish), ("ja", Fr.LangJapanese)]);
+        foreach (var (key, label) in choices)
+        {
+            var item = new RadioMenuFlyoutItem { Text = label, GroupName = group, IsChecked = key == current() };
+            item.Click += (_, _) => save(key);
+            menu.Items.Add(item);
+        }
     }
 
     void DesktopMenu_Click(object sender, RoutedEventArgs e) => DesktopMenu.SetEnabled(DesktopMenuItem.IsChecked);

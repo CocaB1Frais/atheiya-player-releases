@@ -200,7 +200,7 @@ public sealed partial class SeriesPage : Page
         ItemDetail? detail = null;
         if (!await Navigation.RunAsync(async () => detail = await AppServices.Client.GetDetailAsync(episode.Id, leaving.Token), text => Show(StatusText, text)) || detail is null) return;
         if (detail.MediaSourceId.Length == 0) { Show(StatusText, Fr.NoPlayableFile); return; }
-        Navigation.Open(typeof(PlayerPage), new PlayerArgs(detail, StreamQualities.Auto(detail.DirectPlayable), detail.DefaultAudioIndex, detail.DefaultSubtitleIndex, episode.ResumePercent ?? 0));
+        Navigation.Open(typeof(PlayerPage), new PlayerArgs(detail, StreamQualities.Auto(detail.DirectPlayable), Preferences.AudioFor(detail), Preferences.SubtitleFor(detail), episode.ResumePercent ?? 0));
     }
 
     static void Show(TextBlock block, string text)

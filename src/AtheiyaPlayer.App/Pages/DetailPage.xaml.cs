@@ -176,8 +176,8 @@ public sealed partial class DetailPage : Page
         videoText.Text = d.Video ?? "—";
         videoField.Visibility = d.Video is null ? Visibility.Collapsed : Visibility.Visible;
         qualityBox.IsEnabled = playable;
-        FillTracks(audioBox, audioField, d.Audio, withNone: false);
-        FillTracks(subtitleBox, subtitleField, d.Subtitles, withNone: true);
+        FillTracks(audioBox, audioField, d.Audio, withNone: false, Preferences.AudioFor(d));
+        FillTracks(subtitleBox, subtitleField, d.Subtitles, withNone: true, Preferences.SubtitleFor(d));
 
         // Synopsis, tags, facts.
         Show(OverviewText, d.Overview);
@@ -239,15 +239,15 @@ public sealed partial class DetailPage : Page
     }
 
     // The tag is the server's stream index (null = none), what the player and the converted stream need.
-    static void FillTracks(ComboBox box, UIElement field, IReadOnlyList<Track> tracks, bool withNone)
+    static void FillTracks(ComboBox box, UIElement field, IReadOnlyList<Track> tracks, bool withNone, int? selected)
     {
         box.Items.Clear();
         if (withNone) box.Items.Add(new ComboBoxItem { Content = Fr.NoSubtitles, Tag = null });
         foreach (var t in tracks) box.Items.Add(new ComboBoxItem { Content = t.Label, Tag = t.Index });
         field.Visibility = tracks.Count > 0 ? Visibility.Visible : Visibility.Collapsed; // nothing to choose: hide it
-        var def = tracks.ToList().FindIndex(t => t.IsDefault);
-        if (def < 0 && !withNone && tracks.Count > 0) def = 0;
-        box.SelectedIndex = def < 0 ? 0 : def + (withNone ? 1 : 0);
+        // The track the language preference (or the server's default) picks; "Aucun" when it is null.
+        var index = selected is { } i ? tracks.ToList().FindIndex(t => t.Index == i) : -1;
+        box.SelectedIndex = index < 0 ? 0 : index + (withNone ? 1 : 0);
     }
 
     async Task LoadPicturesAsync(ItemDetail d)

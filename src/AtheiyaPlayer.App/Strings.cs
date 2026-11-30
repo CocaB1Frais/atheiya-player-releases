@@ -48,6 +48,12 @@ static class Fr
     public const string Audio = "Audio";
     public const string Subtitles = "Sous-titres";
     public const string NoSubtitles = "Aucun";
+    public const string AudioLanguageLabel = "Langue audio";
+    public const string SubtitleLanguageLabel = "Langue des sous-titres";
+    public const string LangAuto = "Automatique";
+    public const string LangFrench = "Français";
+    public const string LangEnglish = "English";
+    public const string LangJapanese = "Japonais";
     public const string Quality = "Qualité";
     public const string QualityOriginal = "Originale";
     public const string Back = "Retour";
