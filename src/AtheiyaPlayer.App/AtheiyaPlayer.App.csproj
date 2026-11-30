@@ -86,4 +86,12 @@
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
     <PublishTrimmed>False</PublishTrimmed>
   </PropertyGroup>
+  <!-- An unpackaged "dotnet publish" leaves out the compiled XAML (.xbf) and the app's resource index (.pri): without them the first window
+       fails to load ("XAML parsing failed"). Add them from the build output so the published folder runs on its own. -->
+  <Target Name="IncludeXamlInPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_XamlOutput Include="$(OutDir)**\*.xbf;$(OutDir)$(AssemblyName).pri" />
+      <ResolvedFileToPublish Include="@(_XamlOutput)" RelativePath="%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>
