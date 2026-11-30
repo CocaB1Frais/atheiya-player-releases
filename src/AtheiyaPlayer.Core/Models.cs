@@ -11,6 +11,15 @@ public sealed record Track(int Index, string Label, bool IsDefault);
 public sealed record ItemDetail(
     string Id, string Name, string? Overview, string? Year, int? RuntimeMinutes,
     bool DirectPlayable, string? Video, IReadOnlyList<Track> Audio, IReadOnlyList<Track> Subtitles,
-    string MediaSourceId, double? ResumePercent);
+    string MediaSourceId, double? ResumePercent,
+    string? OriginalTitle = null, string? Tagline = null, double? CommunityRating = null, double? CriticRating = null,
+    string? OfficialRating = null, IReadOnlyList<string>? Genres = null, IReadOnlyList<string>? Tags = null,
+    IReadOnlyList<string>? Studios = null, IReadOnlyList<Person>? People = null, IReadOnlyList<ExternalLink>? Links = null,
+    bool IsFavorite = false, bool Played = false, int? ChildCount = null);
+
+/// <param name="Type">"Actor", "Director", "Writer", ...</param>
+public sealed record Person(string Id, string Name, string? Role, string Type, string? ImageTag);
+
+public sealed record ExternalLink(string Name, string Url);
 
 public sealed record QuickConnectTicket(string Code, string Secret);

@@ -96,8 +96,53 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         return new ItemDetail(
             item.Id, item.Name, Str(e, "Overview"), item.Year, ticks is { } t ? (int)(t / 600_000_000) : null,
             src.ValueKind == JsonValueKind.Object && src.TryGetProperty("SupportsDirectPlay", out var dp) && dp.ValueKind == JsonValueKind.True,
-            video, audio, subs, src.ValueKind == JsonValueKind.Object ? Str(src, "Id") ?? "" : "", item.ResumePercent);
+            video, audio, subs, src.ValueKind == JsonValueKind.Object ? Str(src, "Id") ?? "" : "", item.ResumePercent,
+            OriginalTitle: Str(e, "OriginalTitle"),
+            Tagline: e.TryGetProperty("Taglines", out var tl) && tl.ValueKind == JsonValueKind.Array && tl.GetArrayLength() > 0 ? tl[0].GetString() : null,
+            CommunityRating: Num(e, "CommunityRating"), CriticRating: Num(e, "CriticRating"), OfficialRating: Str(e, "OfficialRating"),
+            Genres: Strings(e, "Genres"), Tags: Strings(e, "Tags"), Studios: Objects(e, "Studios", st => Str(st, "Name")),
+            People: Objects(e, "People", pe => pe.TryGetProperty("Id", out _) ? new Person(Str(pe, "Id")!, Str(pe, "Name") ?? "", Str(pe, "Role"), Str(pe, "Type") ?? "", Str(pe, "PrimaryImageTag")) : null),
+            Links: Objects(e, "ExternalUrls", l => Str(l, "Url") is { } url ? new ExternalLink(Str(l, "Name") ?? url, url) : null),
+            IsFavorite: item.IsFavorite, Played: item.Played,
+            ChildCount: e.TryGetProperty("ChildCount", out var cc) && cc.ValueKind == JsonValueKind.Number ? cc.GetInt32() : null);
     }
+
+    public async Task<IReadOnlyList<MediaItem>> GetSimilarAsync(string itemId, CancellationToken ct)
+    {
+        var s = RequireSession();
+        using var d = await SendAsync(HttpMethod.Get, $"/Items/{Uri.EscapeDataString(itemId)}/Similar?userId={s.UserId}&limit=12", null, false, ct);
+        return d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadItem).ToList();
+    }
+
+    public async Task SetFavoriteAsync(string itemId, bool favorite, CancellationToken ct)
+    {
+        var s = RequireSession();
+        using var _ = await SendCoreAsync(favorite ? HttpMethod.Post : HttpMethod.Delete,
+            $"/UserFavoriteItems/{Uri.EscapeDataString(itemId)}?userId={s.UserId}", null, false, ct);
+    }
+
+    public async Task SetPlayedAsync(string itemId, bool played, CancellationToken ct)
+    {
+        var s = RequireSession();
+        using var _ = await SendCoreAsync(played ? HttpMethod.Post : HttpMethod.Delete,
+            $"/UserPlayedItems/{Uri.EscapeDataString(itemId)}?userId={s.UserId}", null, false, ct);
+    }
+
+    /// <summary>Null when the person has no photo.</summary>
+    public Uri? PersonImageUrl(Person p, int maxHeight) =>
+        p.ImageTag is null ? null : new Uri($"{ServerUrl}/Items/{Uri.EscapeDataString(p.Id)}/Images/Primary?maxHeight={maxHeight}&tag={Uri.EscapeDataString(p.ImageTag)}");
+
+    static double? Num(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
+
+    static IReadOnlyList<string> Strings(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var a) && a.ValueKind == JsonValueKind.Array
+            ? a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToList() : [];
+
+    /// <summary>Maps each object of an array property; elements the mapper returns null for are dropped.</summary>
+    static IReadOnlyList<T> Objects<T>(JsonElement e, string name, Func<JsonElement, T?> map) where T : class =>
+        e.TryGetProperty(name, out var a) && a.ValueKind == JsonValueKind.Array
+            ? a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object).Select(map).Where(x => x is not null).Select(x => x!).ToList() : [];
 
     /// <summary>Null when the item (as last fetched) has no such image.</summary>
     public Uri? ImageUrl(string itemId, ImageKind kind, int maxHeight)
