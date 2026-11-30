@@ -194,6 +194,26 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         return new Uri($"{ServerUrl}/Videos/{Uri.EscapeDataString(itemId)}/stream?static=true&mediaSourceId={Uri.EscapeDataString(mediaSourceId)}&api_key={Uri.EscapeDataString(s.AccessToken)}");
     }
 
+    /// <summary>
+    /// Original quality: the Direct Play address (the player seeks and picks tracks itself). Any other quality: an HLS address the
+    /// server converts on the fly from <paramref name="startTicks"/>, with the chosen tracks; a subtitle is burned into the picture.
+    /// </summary>
+    public Uri StreamUrl(string itemId, string mediaSourceId, StreamQuality quality, int? audioStreamIndex, int? subtitleStreamIndex, long startTicks)
+    {
+        if (quality.MaxBitrate is not { } bitrate) return DirectPlayUrl(itemId, mediaSourceId);
+        var s = RequireSession();
+        var query = QueryString(
+        [
+            ("MediaSourceId", mediaSourceId), ("VideoCodec", "h264"), ("AudioCodec", "aac"), ("MaxStreamingBitrate", bitrate.ToString()),
+            ("TranscodingMaxAudioChannels", "2"), ("SegmentContainer", "ts"), ("MinSegments", "1"), ("BreakOnNonKeyFrames", "true"),
+            ("StartTimeTicks", startTicks.ToString()),
+            ("AudioStreamIndex", audioStreamIndex?.ToString()),
+            ("SubtitleStreamIndex", subtitleStreamIndex?.ToString()), ("SubtitleMethod", subtitleStreamIndex is null ? null : "Encode"),
+            ("api_key", s.AccessToken),
+        ]);
+        return new Uri($"{ServerUrl}/Videos/{Uri.EscapeDataString(itemId)}/master.m3u8?{query}");
+    }
+
     JellyfinSession RequireSession() => Session ?? throw new InvalidOperationException("Not signed in");
 
     JellyfinSession ReadAuthentication(JsonDocument d)
@@ -318,7 +338,8 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
     }
 
     /// <summary>Tells the server what is playing (it drives "continue watching" and the activity list). Response has no body.</summary>
-    public async Task ReportPlaybackAsync(PlaybackEvent kind, string itemId, string mediaSourceId, long positionTicks, bool paused, CancellationToken ct)
+    public async Task ReportPlaybackAsync(PlaybackEvent kind, string itemId, string mediaSourceId, long positionTicks, bool paused, CancellationToken ct,
+        string playMethod = "DirectPlay")
     {
         RequireSession();
         var path = kind switch
@@ -335,7 +356,7 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
             if (kind == PlaybackEvent.Stop) return;
             w.WriteBoolean("IsPaused", paused);
             w.WriteBoolean("CanSeek", true);
-            w.WriteString("PlayMethod", "DirectPlay");
+            w.WriteString("PlayMethod", playMethod);
         });
         using var _ = await SendCoreAsync(HttpMethod.Post, path, body, false, ct);
     }

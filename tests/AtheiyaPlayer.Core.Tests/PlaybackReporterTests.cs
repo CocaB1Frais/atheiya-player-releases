@@ -35,6 +35,18 @@ public class PlaybackReporterTests
     }
 
     [Fact]
+    public async Task Reporter_sends_the_play_method()
+    {
+        var (_, server) = await Make();
+        var client = FakeServer.Client(server);
+        await client.LoginAsync("willy", "pw", CancellationToken.None);
+
+        await new PlaybackReporter(client, "i1", "m1", "Transcode").StartAsync(1, CancellationToken.None);
+
+        Assert.Contains("\"PlayMethod\":\"Transcode\"", server.Bodies.Last());
+    }
+
+    [Fact]
     public async Task ProgressAsync_includes_paused_flag()
     {
         var (reporter, server) = await Make();
