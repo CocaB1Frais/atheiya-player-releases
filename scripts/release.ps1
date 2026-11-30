@@ -27,7 +27,7 @@ if ($LASTEXITCODE) { throw 'La publication a échoué.' }
 if (-not $NoUpload) {
   vpk download github --repoUrl $ReleasesRepo --token (gh auth token) -o Releases
 }
-vpk pack --packId AtheiyaPlayerApp --packTitle 'Atheiya Player' --packVersion $Version --packDir "publish/$Version" --mainExe AtheiyaPlayer.App.exe -o Releases
+vpk pack --packId AtheiyaPlayerApp --packTitle 'Atheiya Player' --packVersion $Version --packDir "publish/$Version" --mainExe AtheiyaPlayer.App.exe --icon src/AtheiyaPlayer.App/Assets/AppIcon.ico -o Releases
 if ($LASTEXITCODE) { throw 'vpk pack a échoué.' }
 
 if ($NoUpload) { Write-Host "Fabriqué dans Releases (rien n'a été publié)."; return }

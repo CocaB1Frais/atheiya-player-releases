@@ -23,6 +23,8 @@ public sealed partial class LoginPage : Page
     public LoginPage()
     {
         InitializeComponent();
+        var logo = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Logo.png");
+        if (File.Exists(logo)) LogoImage.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(logo)); // a file path works wherever the app is installed
         TitleText.Text = Fr.AppName;
         TaglineText.Text = Fr.AppTagline;
         AtheiyaLabel.Text = Fr.SignInWithAtheiya;

@@ -19,9 +19,7 @@
                 Background="{StaticResource GlassBrush}" BorderBrush="{StaticResource GlassBorder}"
                 HorizontalAlignment="Center" VerticalAlignment="Center">
             <StackPanel Spacing="16">
-                <Border Width="92" Height="92" CornerRadius="26" HorizontalAlignment="Center" Background="{StaticResource IconBrush}">
-                    <FontIcon Glyph="&#xE768;" FontSize="34" Foreground="#111111" />
-                </Border>
+                <Image x:Name="LogoImage" Width="92" Height="92" HorizontalAlignment="Center" />
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <TextBlock x:Name="TitleText" FontSize="40" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
                     <TextBlock x:Name="TaglineText" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource TextSecondary}" />
