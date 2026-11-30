@@ -45,6 +45,48 @@ public class SeriesTests
     }
 
     [Fact]
+    public async Task GetNextUpEpisodesAsync_returns_one_card_per_series_named_after_the_series()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Shows/NextUp", """
+        {"Items":[
+          {"Id":"e4","Name":"Le retour des eaux","SeriesName":"Arcane","Type":"Episode","ParentIndexNumber":2,"IndexNumber":4,"ImageTags":{"Primary":"x"},"UserData":{"PlayedPercentage":38.2}},
+          {"Id":"e1","Name":"Pilote","SeriesName":"Severance","Type":"Episode","ParentIndexNumber":1,"IndexNumber":1}]}
+        """));
+
+        var cards = await client.GetNextUpEpisodesAsync(12, CancellationToken.None);
+
+        Assert.Equal(["Arcane", "Severance"], cards.Select(c => c.Name));
+        Assert.Equal(["S2 · É4", "S1 · É1"], cards.Select(c => c.Year));
+        Assert.All(cards, c => Assert.Equal("Episode", c.Kind));
+        Assert.Equal("e4", cards[0].Id);
+        Assert.Equal(38.2, cards[0].ResumePercent);
+        var q = server.Requests.Last().RequestUri!.Query;
+        Assert.Contains("userId=u1", q);
+        Assert.Contains("limit=12", q);
+        Assert.DoesNotContain("seriesId", q);
+        Assert.NotNull(client.ImageUrl("e4", ImageKind.Primary, 330));
+    }
+
+    [Fact]
+    public async Task GetNextUpEpisodesAsync_returns_empty_when_nothing_is_in_progress()
+    {
+        var (client, _) = await SignedIn(s => s.On("GET", "/Shows/NextUp", """{"Items":[]}"""));
+
+        Assert.Empty(await client.GetNextUpEpisodesAsync(12, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetNextUpEpisodesAsync_keeps_an_episode_without_series_name_or_numbers()
+    {
+        var (client, _) = await SignedIn(s => s.On("GET", "/Shows/NextUp", """{"Items":[{"Id":"x","Name":"Spécial","Type":"Episode"}]}"""));
+
+        var card = Assert.Single(await client.GetNextUpEpisodesAsync(12, CancellationToken.None));
+
+        Assert.Equal("Spécial", card.Name);
+        Assert.Null(card.Year);
+    }
+
+    [Fact]
     public async Task GetEpisodesAsync_returns_empty_for_a_season_without_episodes()
     {
         var (client, _) = await SignedIn(s => s.On("GET", "/Shows/s1/Episodes", """{"Items":[]}"""));

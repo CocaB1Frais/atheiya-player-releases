@@ -133,6 +133,29 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         return d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadEpisode).FirstOrDefault();
     }
 
+    /// <summary>
+    /// The next episode of each series being watched, as cards for the home page: named after the series, numbered "S2 · É4",
+    /// and opening the episode itself.
+    /// </summary>
+    public async Task<IReadOnlyList<MediaItem>> GetNextUpEpisodesAsync(int limit, CancellationToken ct)
+    {
+        var s = RequireSession();
+        var query = QueryString([("userId", s.UserId), ("limit", limit.ToString()), ("enableImageTypes", "Primary,Backdrop")]);
+        using var d = await SendAsync(HttpMethod.Get, "/Shows/NextUp?" + query, null, false, ct);
+        return d.RootElement.GetProperty("Items").EnumerateArray().Select(e =>
+        {
+            var item = ReadItem(e);
+            var season = Int(e, "ParentIndexNumber");
+            var number = Int(e, "IndexNumber");
+            return item with
+            {
+                Name = Str(e, "SeriesName") ?? item.Name,
+                Year = season is { } sn && number is { } en ? $"S{sn} · É{en}" : null,
+                Kind = "Episode",
+            };
+        }).ToList();
+    }
+
     Episode ReadEpisode(JsonElement e)
     {
         var item = ReadItem(e);
