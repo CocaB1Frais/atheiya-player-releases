@@ -360,12 +360,16 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
     }
 
     /// <summary>One title of the library picked by the server at random, or null when it has none. The Favoris pseudo-library draws among favorites of every library.</summary>
-    public async Task<MediaItem?> GetRandomAsync(Library library, bool onlyUnplayed, bool onlyFavorites, CancellationToken ct)
+    public async Task<MediaItem?> GetRandomAsync(Library library, bool onlyUnplayed, bool onlyFavorites, CancellationToken ct) =>
+        (await GetRandomPoolAsync(library, onlyUnplayed, onlyFavorites, 1, ct)).FirstOrDefault();
+
+    /// <summary>Up to <paramref name="count"/> titles of the library in an order the server draws at random (the draw's winner is the first).</summary>
+    public async Task<IReadOnlyList<MediaItem>> GetRandomPoolAsync(Library library, bool onlyUnplayed, bool onlyFavorites, int count, CancellationToken ct)
     {
         var page = await GetItemsAsync(new ItemQuery(
             ParentId: library.IsFavorites ? null : library.Id, SortBy: "Random", OnlyUnplayed: onlyUnplayed, OnlyFavorites: library.IsFavorites || onlyFavorites,
-            Types: library.ItemTypes, Limit: 1), ct);
-        return page.Items.FirstOrDefault();
+            Types: library.ItemTypes, Limit: count), ct);
+        return page.Items;
     }
 
     // ----- Seerr, through the Jellyfin Enhanced plugin (the answers are Seerr's own) -----

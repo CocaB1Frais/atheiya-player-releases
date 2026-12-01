@@ -19,7 +19,52 @@ static class Motion
     static readonly Vector2 EaseStart = new(0.2f, 0.8f), EaseEnd = new(0.2f, 1f);
 
     /// <summary>A page arrives: it fades in and rises 14 px (0.3 s: a page is seen often).</summary>
-    public static void PageEnter(UIElement page) => Appear(page);
+    public static void PageEnter(UIElement page)
+    {
+        Appear(page);
+        if (!Animations.Enabled) return;
+        // It also grows from 0.97 to full size around its centre, so opening a film feels like stepping into it.
+        var visual = ElementCompositionPreview.GetElementVisual(page);
+        var compositor = visual.Compositor;
+        visual.StartAnimation("CenterPoint", compositor.CreateExpressionAnimation("Vector3(this.Target.Size.X / 2, this.Target.Size.Y / 2, 0)"));
+        var grow = compositor.CreateVector3KeyFrameAnimation();
+        grow.InsertKeyFrame(0f, new Vector3(0.97f, 0.97f, 1f));
+        grow.InsertKeyFrame(1f, Vector3.One, compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd));
+        grow.Duration = TimeSpan.FromMilliseconds(380);
+        visual.StartAnimation("Scale", grow);
+    }
+
+    /// <summary>
+    /// The page being left swells to 1.04 and fades out (0.16 s) before <paramref name="next"/> navigates, so a click never cuts
+    /// straight to the next screen. With animations off, <paramref name="next"/> runs at once.
+    /// </summary>
+    public static void PageExit(UIElement? page, Action next)
+    {
+        if (page is null || !Animations.Enabled) { next(); return; }
+        var visual = ElementCompositionPreview.GetElementVisual(page);
+        var compositor = visual.Compositor;
+        visual.StartAnimation("CenterPoint", compositor.CreateExpressionAnimation("Vector3(this.Target.Size.X / 2, this.Target.Size.Y / 2, 0)"));
+        var ease = compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd);
+        var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(1f, 0f, ease);
+        fade.Duration = TimeSpan.FromMilliseconds(160);
+        var swell = compositor.CreateVector3KeyFrameAnimation();
+        swell.InsertKeyFrame(1f, new Vector3(1.04f, 1.04f, 1f), ease);
+        swell.Duration = TimeSpan.FromMilliseconds(160);
+        visual.StartAnimation("Opacity", fade);
+        visual.StartAnimation("Scale", swell);
+        batch.End();
+        var ran = false;
+        void Go() { if (ran) return; ran = true; next(); }
+        batch.Completed += (_, _) => Go();
+        // A window that is minimised or hidden may never finish the animation: do not stay stuck on this page.
+        var guard = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
+        guard.Interval = TimeSpan.FromMilliseconds(500);
+        guard.IsRepeating = false;
+        guard.Tick += (_, _) => Go();
+        guard.Start();
+    }
 
     /// <summary>An element that was just added fades in and rises 14 px.</summary>
     public static void Appear(UIElement page)
@@ -67,7 +112,8 @@ static class Motion
     public static void FadeTo(UIElement element, float to, bool animate = true)
     {
         var visual = ElementCompositionPreview.GetElementVisual(element);
-        if (!animate || !Animations.Enabled) { visual.StopAnimation("Opacity"); visual.Opacity = to; return; }
+        // Set at once: both the XAML value (what the element starts from when it enters the tree) and the layer's own.
+        if (!animate || !Animations.Enabled) { visual.StopAnimation("Opacity"); element.Opacity = to; visual.Opacity = to; return; }
         var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
         fade.InsertKeyFrame(1f, to, visual.Compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd));
         fade.Duration = TimeSpan.FromMilliseconds(200);

@@ -71,6 +71,18 @@ public class LibraryTests
     }
 
     [Fact]
+    public async Task GetRandomPoolAsync_asks_for_many_random_titles_for_the_draw_animation()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[{"Id":"a","Name":"A","Type":"Movie"},{"Id":"b","Name":"B","Type":"Movie"}],"TotalRecordCount":346}"""));
+
+        var pool = await client.GetRandomPoolAsync(new Library("l1", "Films", "movies"), false, false, 40, CancellationToken.None);
+
+        Assert.Equal(["a", "b"], pool.Select(i => i.Id));
+        Assert.Contains("sortBy=Random", Query(server));
+        Assert.Contains("limit=40", Query(server));
+    }
+
+    [Fact]
     public async Task GetRandomAsync_with_the_favorites_chip_stays_in_the_library()
     {
         // In "Films" with the Favoris chip on, the grid shows that library's favorites: the random pick must come from there too.

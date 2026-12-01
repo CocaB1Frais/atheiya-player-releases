@@ -29,8 +29,19 @@ static class Navigation
     /// <summary>The Favoris tile and page: the same list page as a library, filtered on favorites.</summary>
     public static readonly Library FavoritesLibrary = new(Library.FavoritesId, Fr.NavFavorites, "");
 
-    public static void Open(Type page, object? parameter = null) =>
-        Content?.Navigate(page, parameter, new SuppressNavigationTransitionInfo()); // the page arrival is drawn by Motion.PageEnter
+    static bool opening; // a second click while the page is leaving must not navigate twice
+
+    public static void Open(Type page, object? parameter = null)
+    {
+        if (Content is not { } frame || opening) return;
+        opening = true;
+        // The page that is left swells and fades; the one that arrives is drawn by Motion.PageEnter.
+        Motion.PageExit(frame.Content as Microsoft.UI.Xaml.UIElement, () =>
+        {
+            opening = false;
+            frame.Navigate(page, parameter, new SuppressNavigationTransitionInfo());
+        });
+    }
 
     /// <summary>A series opens its seasons and episodes, anything else its detail page. The parameter is the item id.</summary>
     public static void OpenItem(MediaItem item) => Open(item.Kind == "Series" ? typeof(Pages.SeriesPage) : typeof(Pages.DetailPage), item.Id);

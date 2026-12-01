@@ -55,7 +55,11 @@ public sealed partial class LibraryPage : Page
         await ReloadAsync();
     }
 
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => leaving.Cancel();
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        leaving.Cancel();
+        Draw.Hide();
+    }
 
     /// <summary>Starts again from the first page (a filter, the sort or the letter changed).</summary>
     async Task ReloadAsync()
@@ -221,17 +225,29 @@ public sealed partial class LibraryPage : Page
 
     async void Retry_Click(object sender, RoutedEventArgs e) => await ReloadAsync();
 
-    /// <summary>Opens a title drawn at random in this library; "Non vus" and "Favoris" narrow the draw like they narrow the grid.</summary>
-    async void Random_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// Draws a title at random in this library as a case opening: a strip of posters slows down and stops on it, then "Ouvrir" or
+    /// "Relancer". "Non vus" and "Favoris" narrow the draw like they narrow the grid.
+    /// </summary>
+    async void Random_Click(object sender, RoutedEventArgs e) => await DrawAsync();
+
+    bool drawWired;
+
+    async Task DrawAsync()
     {
+        if (!drawWired)
+        {
+            drawWired = true;
+            Draw.Opened += Navigation.OpenItem;
+            Draw.Reroll += async () => await DrawAsync();
+        }
         RandomButton.IsEnabled = false;
-        MediaItem? item = null;
-        var ok = await Navigation.RunAsync(async () => item = await AppServices.Client.GetRandomAsync(library, onlyUnplayed, onlyFavorites, leaving.Token), text => ShowMessage(text, retry: false));
+        IReadOnlyList<MediaItem> pool = [];
+        var ok = await Navigation.RunAsync(async () => pool = await AppServices.Client.GetRandomPoolAsync(library, onlyUnplayed, onlyFavorites, 40, leaving.Token), text => ShowMessage(text, retry: false));
         RandomButton.IsEnabled = true;
         if (!ok || leaving.IsCancellationRequested) return;
-        if (item is null) ShowMessage(Fr.NoTitles, retry: false);
-        else Navigation.OpenItem(item);
+        if (pool.Count == 0) ShowMessage(Fr.NoTitles, retry: false);
+        else await Draw.ShowAsync(pool);
     }
-
     void Card_Click(object sender, RoutedEventArgs e) => Navigation.OpenItem(((CardVm)((FrameworkElement)sender).Tag).Item);
 }

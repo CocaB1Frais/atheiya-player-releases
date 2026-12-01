@@ -32,6 +32,9 @@ static class Fr
     public const string NavRequests = "Demandes";
     public const string NavDownloads = "Téléchargements";
     public const string PlayingOffline = "Hors ligne";
+    public const string CaseOpen = "Ouvrir";
+    public const string CaseAgain = "Relancer";
+    public const string CaseClose = "Fermer";
     public const string DownloadsEmpty = "Rien de téléchargé pour l'instant.";
     public const string DownloadsEmptyHelp = "Touche le bouton de téléchargement sur la fiche d'un film ou d'un épisode : il sera disponible ici, même sans connexion.";
     public const string DownloadsUsed = "{0} utilisés sur le disque";
