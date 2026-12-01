@@ -309,6 +309,72 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         return page.Items.FirstOrDefault();
     }
 
+    // ----- Seerr, through the Jellyfin Enhanced plugin (the answers are Seerr's own) -----
+
+    const string SeerrBase = "/JellyfinEnhanced/jellyseerr";
+
+    /// <summary>Whether requests can be made at all: the plugin's Seerr link is on and this user is known to Seerr.</summary>
+    public async Task<SeerrStatus> GetSeerrStatusAsync(CancellationToken ct)
+    {
+        RequireSession();
+        using var d = await SendAsync(HttpMethod.Get, SeerrBase + "/user-status", null, false, ct);
+        var r = d.RootElement;
+        var active = r.TryGetProperty("active", out var a) && a.ValueKind == JsonValueKind.True;
+        var known = r.TryGetProperty("userFound", out var u) && u.ValueKind == JsonValueKind.True;
+        return new SeerrStatus(active && known, Str(r, "reason"));
+    }
+
+    /// <summary>Films and series matching the words (people are left out), with what Seerr says about each.</summary>
+    public async Task<IReadOnlyList<SeerrItem>> SearchSeerrAsync(string query, CancellationToken ct)
+    {
+        RequireSession();
+        using var d = await SendAsync(HttpMethod.Get, SeerrBase + "/search?" + QueryString([("query", query), ("page", "1")]), null, false, ct);
+        return ReadSeerrItems(d.RootElement);
+    }
+
+    /// <summary>What is trending, shown when nothing is typed.</summary>
+    public async Task<IReadOnlyList<SeerrItem>> GetSeerrTrendingAsync(CancellationToken ct)
+    {
+        RequireSession();
+        using var d = await SendAsync(HttpMethod.Get, SeerrBase + "/discover/trending?page=1", null, false, ct);
+        return ReadSeerrItems(d.RootElement);
+    }
+
+    /// <summary>Asks for a film, or for every season of a series. A 409 means it was already asked for, a 403 a refusal (quota, rights).</summary>
+    public async Task<SeerrRequestResult> RequestSeerrAsync(string mediaType, int tmdbId, CancellationToken ct)
+    {
+        RequireSession();
+        if (mediaType is not ("movie" or "tv")) throw new ArgumentException("movie or tv", nameof(mediaType));
+        var body = mediaType == "tv"
+            ? $"{{\"mediaType\":\"tv\",\"mediaId\":{tmdbId},\"seasons\":\"all\"}}"
+            : $"{{\"mediaType\":\"movie\",\"mediaId\":{tmdbId}}}";
+        try
+        {
+            using var _ = await SendCoreAsync(HttpMethod.Post, SeerrBase + "/request", body, false, ct);
+            return SeerrRequestResult.Requested;
+        }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Conflict) { return SeerrRequestResult.AlreadyRequested; }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Forbidden) { return SeerrRequestResult.Refused; }
+    }
+
+    static IReadOnlyList<SeerrItem> ReadSeerrItems(JsonElement root)
+    {
+        if (!root.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array) return [];
+        var items = new List<SeerrItem>();
+        foreach (var e in results.EnumerateArray())
+        {
+            var type = Str(e, "mediaType");
+            if (type is not ("movie" or "tv") || !e.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.Number) continue;
+            var date = Str(e, type == "movie" ? "releaseDate" : "firstAirDate");
+            var availability = SeerrAvailability.None;
+            if (e.TryGetProperty("mediaInfo", out var info) && info.ValueKind == JsonValueKind.Object && Int(info, "status") is { } status)
+                availability = status switch { 2 => SeerrAvailability.Pending, 3 => SeerrAvailability.Processing, 4 => SeerrAvailability.Partial, 5 => SeerrAvailability.Available, _ => SeerrAvailability.None };
+            items.Add(new SeerrItem(id.GetInt32(), type, Str(e, type == "movie" ? "title" : "name") ?? "", date is { Length: >= 4 } ? date[..4] : null,
+                Str(e, "overview"), Str(e, "posterPath"), availability));
+        }
+        return items;
+    }
+
     public async Task<IReadOnlyList<string>> GetGenresAsync(string? parentId, CancellationToken ct)
     {
         var s = RequireSession();
