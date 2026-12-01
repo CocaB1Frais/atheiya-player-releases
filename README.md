@@ -14,4 +14,18 @@ Dans l'appli : icône du compte en haut à droite, puis **Mettre à jour vers x*
 ## Désinstaller
 Paramètres Windows, Applications, Atheiya Player.
 
-Ce dépôt ne contient que les fichiers d'installation. Crédits des logiciels tiers : voir `THIRD-PARTY-NOTICES.md` dans le dossier de l'appli.
+## Reprendre le projet (développement)
+Ce dépôt contient le code **et** les versions installables (onglet Releases).
+
+```bash
+git clone https://github.com/CocaB1Frais/atheiya-player-releases.git
+cd atheiya-player-releases
+dotnet test tests/AtheiyaPlayer.Core.Tests     # les tests du cœur
+dotnet build AtheiyaPlayer.slnx -c Release     # l'appli (SDK .NET 10, Windows)
+```
+
+- Architecture, méthode et règles : `docs/2026-11-30-atheiya-player-design.md`, `docs/RELEASING.md`.
+- **Suite du projet (demandes Seerr) : `docs/SEERR-HANDOFF.md`.**
+- Publier une version envoie la mise à jour à tous les utilisateurs : demande d'abord l'accord du propriétaire.
+
+Crédits des logiciels tiers : `THIRD-PARTY-NOTICES.md`. Aucune licence n'a encore été choisie pour le code : sans licence, tous les droits restent réservés au propriétaire.

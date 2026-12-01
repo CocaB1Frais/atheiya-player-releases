@@ -13,8 +13,8 @@ ce qui bloque, ce qu'il faut faire côté serveur, puis côté appli. Lis-le en 
 
 - **Appli** : client Windows natif pour le Jellyfin du groupe (`https://jellyfin.atheiya.com`, Jellyfin 12.2.0). WinUI 3, C# .NET 10,
   Windows App SDK 2.7, non packagée, autonome. Connexion par « Se connecter avec Atheiya Auth » (authentik, plugin SSO de Jellyfin).
-- **Dépôt** : `atheiya-player` (privé ; le propriétaire du projet doit te donner l'accès). Les versions publiques sont dans
-  `CocaB1Frais/atheiya-player-releases` (installeur et mises à jour automatiques, Velopack). Version actuelle : **1.5.1**.
+- **Dépôt** : `https://github.com/CocaB1Frais/atheiya-player-releases` (public : code et versions installables au même endroit ;
+  installeur et mises à jour automatiques par Velopack). `git clone` puis ce document. Version actuelle : **1.5.1**.
 - **Déjà fait** : parcours de la médiathèque, lecteur, tirage au sort en « ouverture de caisse », téléchargements hors ligne,
   animations, installeur et mise à jour en un clic.
 - **À faire** : les **Demandes**. L'onglet a été **retiré de la barre** (commentaire dans `src/AtheiyaPlayer.App/ShellPage.xaml.cs`,

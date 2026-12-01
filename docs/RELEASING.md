@@ -19,14 +19,12 @@ gh auth login
 ```powershell
 .\scripts\release.ps1 -Version 1.1.0
 ```
-Le script lance les tests (rien n'est publié s'ils échouent), fait une compilation propre, publie le dossier autonome, récupère les versions déjà en ligne pour fabriquer la petite mise à jour (moins d'1 Mo), puis envoie `Setup.exe`, les paquets et les index dans une Release du dépôt public d'installation (`CocaB1Frais/atheiya-player-releases`). Avec `-NoUpload`, il fabrique seulement le dossier `Releases`. Le numéro doit toujours augmenter.
-
-La toute première fois, le dépôt d'installation doit exister et contenir au moins un fichier (son README, `docs/releases-readme.md`), sinon `vpk download` n'a rien à lire.
+Le script lance les tests (rien n'est publié s'ils échouent), fait une compilation propre, publie le dossier autonome, récupère les versions déjà en ligne pour fabriquer la petite mise à jour (moins d'1 Mo), puis envoie `Setup.exe`, les paquets et les index dans une Release de ce dépôt (`CocaB1Frais/atheiya-player-releases`, public). Avec `-NoUpload`, il fabrique seulement le dossier `Releases`. Le numéro doit toujours augmenter.
 
 ## Brancher la mise à jour sur le dépôt
 Dans `src/AtheiyaPlayer.App/Services/Updater.cs`, la constante `GithubRepoUrl` donne l'adresse du dépôt qui porte les Releases. Vide, **les mises à jour sont désactivées**.
 
-**Pourquoi deux dépôts :** l'appli de tes amis ne peut pas lire une Release privée sans jeton, et un jeton glissé dans l'appli peut être extrait. Le code reste donc dans un dépôt privé, et les fichiers d'installation sont dans un second dépôt public qui ne contient que les Releases.
+**Un seul dépôt, public :** l'appli de tes amis ne peut pas lire une Release privée sans jeton, et un jeton glissé dans l'appli peut être extrait. Le dépôt est donc public, code et Releases ensemble. Son nom (`atheiya-player-releases`) est celui que les installations existantes interrogent : ne le renomme pas et ne le supprime pas sans publier d'abord une version qui pointe vers la nouvelle adresse.
 
 ## Tester une mise à jour sans rien publier
 Variable d'environnement `ATHEIYA_UPDATE_FEED` : un dossier ou une adresse qui contient les fichiers packés. L'appli doit avoir été **installée** avec `Setup.exe` (une version lancée depuis le code source ne se met jamais à jour).
