@@ -131,7 +131,7 @@
 
                     <StackPanel x:Name="CastSection" Spacing="14" Visibility="Collapsed">
                         <TextBlock x:Name="CastTitle" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
-                        <ScrollViewer Margin="-8,-12,0,-12" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                        <ScrollViewer x:Name="CastScroll" Margin="-8,-12,0,-12" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
                             <muxc:ItemsRepeater x:Name="CastRepeater" Margin="8,12,0,12" ItemTemplate="{StaticResource PersonCard}">
                                 <muxc:ItemsRepeater.Layout>
                                     <muxc:StackLayout Orientation="Horizontal" Spacing="18" />
@@ -142,7 +142,7 @@
 
                     <StackPanel x:Name="SimilarSection" Spacing="14" Visibility="Collapsed">
                         <TextBlock x:Name="SimilarTitle" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
-                        <ScrollViewer Margin="-8,-12,0,-12" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                        <ScrollViewer x:Name="SimilarScroll" Margin="-8,-12,0,-12" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
                             <muxc:ItemsRepeater x:Name="SimilarRepeater" Margin="8,12,0,12" ItemTemplate="{StaticResource SimilarCard}">
                                 <muxc:ItemsRepeater.Layout>
                                     <muxc:StackLayout Orientation="Horizontal" Spacing="16" />

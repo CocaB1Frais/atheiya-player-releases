@@ -36,6 +36,8 @@ public sealed partial class DetailPage : Page
         InitializeComponent();
         RowScroll.PassWheelToPage(CastRepeater);
         RowScroll.PassWheelToPage(SimilarRepeater);
+        RowScroll.EnableMouseDrag(CastScroll);
+        RowScroll.EnableMouseDrag(SimilarScroll);
         SynopsisTitle.Text = Fr.Synopsis;
         InfosTitle.Text = Fr.InfosTitle;
         CastTitle.Text = Fr.CastTitle;
@@ -356,7 +358,11 @@ public sealed partial class DetailPage : Page
         if (!await Navigation.RunAsync(() => AppServices.Client.SetPlayedAsync(itemId, want, leaving.Token), _ => { })) { SetPlayed(!want); Show(StatusText, Fr.ActionFailed); }
     }
 
-    void Similar_Click(object sender, RoutedEventArgs e) => Navigation.OpenItem(((CardVm)((FrameworkElement)sender).Tag).Item);
+    void Similar_Click(object sender, RoutedEventArgs e)
+    {
+        if (RowScroll.JustDragged) return;
+        Navigation.OpenItem(((CardVm)((FrameworkElement)sender).Tag).Item);
+    }
 
     async void Retry_Click(object sender, RoutedEventArgs e) => await LoadAsync();
 

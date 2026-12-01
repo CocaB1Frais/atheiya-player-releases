@@ -26,6 +26,8 @@ public sealed partial class HomePage : Page
         NextUpTitle.Text = Fr.HomeNextUp;
         RowScroll.PassWheelToPage(ResumeRepeater);
         RowScroll.PassWheelToPage(NextUpRepeater);
+        RowScroll.EnableMouseDrag(ResumeScroll);
+        RowScroll.EnableMouseDrag(NextUpScroll);
         RetryButton.Content = Fr.Retry;
         Loaded += (_, _) => { if (Navigation.Window is { } window) window.Activated += Window_Activated; };
         Unloaded += (_, _) =>
@@ -157,6 +159,7 @@ public sealed partial class HomePage : Page
             VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
         RowScroll.PassWheelToPage(repeater);
+        RowScroll.EnableMouseDrag(scroll);
         target.Children.Add(title);
         target.Children.Add(scroll);
         foreach (var c in cards) _ = LoadImageAsync(c, ImageKind.Primary, 264);
@@ -213,7 +216,11 @@ public sealed partial class HomePage : Page
 
     async void Retry_Click(object sender, RoutedEventArgs e) => await LoadAsync(soft: false);
 
-    void Card_Click(object sender, RoutedEventArgs e) => Navigation.OpenItem(((CardVm)((FrameworkElement)sender).Tag).Item);
+    void Card_Click(object sender, RoutedEventArgs e)
+    {
+        if (RowScroll.JustDragged) return; // the row was just dragged: letting go over a card is not a click
+        Navigation.OpenItem(((CardVm)((FrameworkElement)sender).Tag).Item);
+    }
 
     void HeroPlay_Click(object sender, RoutedEventArgs e)
     {

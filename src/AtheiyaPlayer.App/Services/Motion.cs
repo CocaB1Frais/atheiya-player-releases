@@ -18,7 +18,7 @@ static class Motion
 {
     static readonly Vector2 EaseStart = new(0.2f, 0.8f), EaseEnd = new(0.2f, 1f);
 
-    /// <summary>A page arrives: it fades in and rises 14 px (0.35 s).</summary>
+    /// <summary>A page arrives: it fades in and rises 14 px (0.3 s: a page is seen often).</summary>
     public static void PageEnter(UIElement page)
     {
         if (!Animations.Enabled) return;
@@ -26,7 +26,7 @@ static class Motion
         var compositor = visual.Compositor;
         ElementCompositionPreview.SetIsTranslationEnabled(page, true);
         var ease = compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd);
-        var duration = TimeSpan.FromMilliseconds(350);
+        var duration = TimeSpan.FromMilliseconds(300);
 
         var fade = compositor.CreateScalarKeyFrameAnimation();
         fade.InsertKeyFrame(0f, 0f);
@@ -127,6 +127,7 @@ static class Motion
     {
         if (!Animations.Enabled || CardButtonAbove(e.OriginalSource) is not { } button) return;
         if (button.ActualWidth > 400) return; // a wide row (an episode) does not zoom
+        if (e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Touch && !pressed) return; // a finger has no hover: only the press shows
         var position = e.GetCurrentPoint(button).Position;
         var inside = position.X >= 0 && position.Y >= 0 && position.X <= button.ActualWidth && position.Y <= button.ActualHeight;
         var target = pressed ? 0.97f : inside ? 1.05f : 1f;
