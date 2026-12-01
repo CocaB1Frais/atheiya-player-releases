@@ -45,7 +45,7 @@ public sealed partial class ShellPage : Page
 
         Add(Section.Home, Fr.NavHome, () => ShowPage(Section.Home, typeof(HomePage), Fr.NavHome));
         var libraries = Add(Section.Libraries, Fr.NavLibraries + " ▾", null);
-        Add(Section.Requests, Fr.NavRequests, () => ShowPage(Section.Requests, typeof(ComingSoonPage), Fr.NavRequests));
+        Add(Section.Requests, Fr.NavRequests, () => ShowPage(Section.Requests, typeof(RequestsPage), Fr.NavRequests));
         Add(Section.Downloads, Fr.NavDownloads, () => ShowPage(Section.Downloads, typeof(ComingSoonPage), Fr.NavDownloads));
 
         var panel = new LibrariesPanel();

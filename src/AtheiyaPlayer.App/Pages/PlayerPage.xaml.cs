@@ -51,6 +51,7 @@ public sealed partial class PlayerPage : Page
     public PlayerPage()
     {
         InitializeComponent();
+        FadeControls();
         AutomationProperties.SetName(BackButton, Fr.Back);
         AutomationProperties.SetName(SkipBackButton, Fr.SkipBack);
         AutomationProperties.SetName(SkipForwardButton, Fr.SkipForward);
@@ -345,6 +346,21 @@ public sealed partial class PlayerPage : Page
     }
 
     // ----- controls -----
+
+    /// <summary>The controls fade in and out (0.2 s) instead of snapping, whenever their Opacity is set.</summary>
+    void FadeControls()
+    {
+        if (!Animations.Enabled) return;
+        var visual = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(Controls);
+        var compositor = visual.Compositor;
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.Target = "Opacity";
+        fade.InsertExpressionKeyFrame(1f, "this.FinalValue", compositor.CreateCubicBezierEasingFunction(new System.Numerics.Vector2(0.2f, 0.8f), new System.Numerics.Vector2(0.2f, 1f)));
+        fade.Duration = TimeSpan.FromMilliseconds(200);
+        var animations = compositor.CreateImplicitAnimationCollection();
+        animations["Opacity"] = fade;
+        visual.ImplicitAnimations = animations;
+    }
 
     void SetControls(bool visible)
     {

@@ -102,13 +102,20 @@ static class Motion
         root.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler((s, e) => Update(e, pressed: false)), true);
     }
 
+    static Style[]? pillStyles;
     static Style? cardStyle;
 
-    static Button? CardButtonAbove(object source)
+    /// <summary>The button under the pointer that moves: a card (zooms on hover, sinks on press) or a pill/chip/icon button (sinks on press).</summary>
+    static (Button Button, bool IsCard)? ButtonAbove(object source)
     {
         cardStyle ??= (Style)Application.Current.Resources["CardButton"];
+        pillStyles ??= new[] { "PillButton", "GhostPillButton", "ChipButton", "NavItemButton" }.Select(k => (Style)Application.Current.Resources[k]).ToArray();
         for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
-            if (node is Button button && ReferenceEquals(button.Style, cardStyle)) return button;
+        {
+            if (node is not Button button) continue;
+            if (ReferenceEquals(button.Style, cardStyle)) return (button, true);
+            if (pillStyles.Any(style => ReferenceEquals(button.Style, style))) return (button, false);
+        }
         return null;
     }
 
@@ -125,18 +132,18 @@ static class Motion
 
     static void Update(PointerRoutedEventArgs e, bool pressed)
     {
-        if (!Animations.Enabled || CardButtonAbove(e.OriginalSource) is not { } button) return;
-        if (button.ActualWidth > 400) return; // a wide row (an episode) does not zoom
+        if (!Animations.Enabled || ButtonAbove(e.OriginalSource) is not var (button, isCard)) return;
+        if (button.ActualWidth > 400) return; // a wide row (an episode) does not move
         if (e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Touch && !pressed) return; // a finger has no hover: only the press shows
         var position = e.GetCurrentPoint(button).Position;
         var inside = position.X >= 0 && position.Y >= 0 && position.X <= button.ActualWidth && position.Y <= button.ActualHeight;
-        var target = pressed ? 0.97f : inside ? 1.05f : 1f;
+        var target = pressed ? (isCard ? 0.97f : 0.95f) : inside && isCard ? 1.05f : 1f; // pills and chips only sink on press
         if (scales.TryGetValue(button, out var last) && (float)last == target) return;
         scales.Remove(button);
         scales.Add(button, target);
 
         // The card's picture (the Grid with the rounded corners) is what grows: zooming the whole button loses the rounded clip.
-        var face = FirstGridBelow(button) ?? button;
+        var face = (isCard ? FirstGridBelow(button) : null) ?? button;
         var visual = ElementCompositionPreview.GetElementVisual(face);
         var compositor = visual.Compositor;
         visual.CenterPoint = new Vector3((float)face.ActualWidth / 2, (float)face.ActualHeight / 2, 0);
