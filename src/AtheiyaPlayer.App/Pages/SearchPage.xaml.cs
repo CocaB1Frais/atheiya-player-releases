@@ -78,6 +78,7 @@ public sealed partial class SearchPage : Page
         if (!ok || page is null || leaving.IsCancellationRequested) return;
 
         total = page.Items.Count == 0 ? items.Count : page.Total;
+        if (items.Count == 0) Motion.Stagger(PosterGrid);
         foreach (var item in page.Items)
         {
             if (!ids.Add(item.Id)) continue;

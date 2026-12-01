@@ -10,6 +10,8 @@ sealed class FakeServer : HttpMessageHandler
     public List<HttpRequestMessage> Requests { get; } = new();
     public List<string> Bodies { get; } = new();
     public bool Refuse { get; set; }
+    /// <summary>Files are always sent whole, as a server that does not support Range does.</summary>
+    public bool IgnoreRange { get; set; }
 
     public FakeServer On(string method, string path, string json, HttpStatusCode status = HttpStatusCode.OK)
     {
@@ -26,6 +28,14 @@ sealed class FakeServer : HttpMessageHandler
     }
 
     readonly Dictionary<string, Func<string>> sequences = new();
+    readonly Dictionary<string, (byte[] Data, string? FileName)> files = new();
+
+    /// <summary>A file the server hands out whole, or from the byte a Range header asks for (206), like Jellyfin does.</summary>
+    public FakeServer OnFile(string method, string path, byte[] data, string? fileName = null)
+    {
+        files[method + " " + path] = (data, fileName);
+        return this;
+    }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
@@ -34,6 +44,14 @@ sealed class FakeServer : HttpMessageHandler
         Requests.Add(request);
         Bodies.Add(request.Content is null ? "" : await request.Content.ReadAsStringAsync(ct));
         var key = request.Method.Method + " " + request.RequestUri!.AbsolutePath;
+        if (files.TryGetValue(key, out var file))
+        {
+            var from = IgnoreRange ? 0 : request.Headers.Range?.Ranges.FirstOrDefault()?.From ?? 0;
+            var res = new HttpResponseMessage(from > 0 ? HttpStatusCode.PartialContent : HttpStatusCode.OK) { Content = new ByteArrayContent(file.Data[(int)from..]) };
+            if (from > 0) res.Content.Headers.ContentRange = new System.Net.Http.Headers.ContentRangeHeaderValue(from, file.Data.Length - 1, file.Data.Length);
+            if (file.FileName is not null) res.Content.Headers.ContentDisposition = new System.Net.Http.Headers.ContentDispositionHeaderValue("attachment") { FileName = file.FileName };
+            return res;
+        }
         if (sequences.TryGetValue(key, out var next))
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(next(), Encoding.UTF8, "application/json") };
         if (!routes.TryGetValue(key, out var r))

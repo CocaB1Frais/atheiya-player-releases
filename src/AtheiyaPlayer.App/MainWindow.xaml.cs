@@ -54,11 +54,19 @@ public sealed partial class MainWindow : Window
     {
         var retry = new Button { Content = Fr.Retry, Style = (Style)Application.Current.Resources["PillButton"], HorizontalAlignment = HorizontalAlignment.Center, Width = 200 };
         retry.Click += (_, _) => _ = StartAsync();
-        Show(new StackPanel
+        var panel = new StackPanel
         {
             Spacing = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             Children = { new TextBlock { Text = Fr.ServerUnreachable, FontSize = 22, HorizontalAlignment = HorizontalAlignment.Center }, retry },
-        });
+        };
+        // What was downloaded plays without the server: offer it when there is something.
+        if (File.Exists(Path.Combine(DownloadManager.Folder, "downloads.json")))
+        {
+            var downloads = new Button { Content = Fr.OfflineDownloads, Style = (Style)Application.Current.Resources["GhostPillButton"], HorizontalAlignment = HorizontalAlignment.Center, Width = 200 };
+            downloads.Click += (_, _) => Show(new ShellPage(offline: true));
+            panel.Children.Add(downloads);
+        }
+        Show(panel);
     }
 
     void Show(FrameworkElement view)

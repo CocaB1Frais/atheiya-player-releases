@@ -21,6 +21,11 @@ static class Navigation
     /// <summary>Set by the shell: shows a library as a section of its own (it highlights Bibliothèques and clears the back stack).</summary>
     public static Action<Library>? LibraryOpener { get; set; }
 
+    /// <summary>Set by the shell: shows the downloads as a section of its own.</summary>
+    public static Action? DownloadsOpener { get; set; }
+
+    public static void OpenDownloads() => DownloadsOpener?.Invoke();
+
     /// <summary>The Favoris tile and page: the same list page as a library, filtered on favorites.</summary>
     public static readonly Library FavoritesLibrary = new(Library.FavoritesId, Fr.NavFavorites, "");
 

@@ -89,7 +89,7 @@ public sealed partial class PlayerPage : Page
     {
         try
         {
-            if (AppServices.Client.Session is null) { Fail(); return; }
+            if (args.LocalPath is null && AppServices.Client.Session is null) { Fail(); return; }
             lib = new LibVLC(enableDebugLogs: false, e.SwapChainOptions);
             player = new MediaPlayer(lib);
             video!.MediaPlayer = player;
@@ -129,10 +129,12 @@ public sealed partial class PlayerPage : Page
     {
         if (reporter is not null && resumeApplied) _ = reporter.StopAsync(TimeSpan.FromMilliseconds(lastPositionMs).Ticks, CancellationToken.None);
         pendingSeekMs = startMs > 0 ? startMs : null;
-        var url = AppServices.Client.StreamUrl(detail.Id, detail.MediaSourceId, quality, audioIndex, subtitleIndex);
         var previous = media;
-        media = new Media(lib!, url);
-        reporter = new PlaybackReporter(AppServices.Client, detail.Id, detail.MediaSourceId, Transcoding ? "Transcode" : "DirectPlay");
+        // A downloaded file plays from the disk and tells the server nothing (it may not even be reachable).
+        media = args.LocalPath is { } local
+            ? new Media(lib!, local, FromType.FromPath)
+            : new Media(lib!, AppServices.Client.StreamUrl(detail.Id, detail.MediaSourceId, quality, audioIndex, subtitleIndex));
+        reporter = args.LocalPath is null ? new PlaybackReporter(AppServices.Client, detail.Id, detail.MediaSourceId, Transcoding ? "Transcode" : "DirectPlay") : null;
         (playing, resumeApplied, tracksApplied, pictureShown) = (false, false, false, false);
         startedAt = lastReport = DateTime.Now;
         player!.Play(media);
@@ -140,7 +142,7 @@ public sealed partial class PlayerPage : Page
         UpdateBadge();
     }
 
-    void UpdateBadge() => DirectPlayText.Text = Transcoding ? string.Format(Fr.Converting, quality.Label) : Fr.DirectPlay;
+    void UpdateBadge() => DirectPlayText.Text = args.LocalPath is not null ? Fr.PlayingOffline : Transcoding ? string.Format(Fr.Converting, quality.Label) : Fr.DirectPlay;
 
     /// <summary>
     /// The stream ended: leave only if the film really finished. LibVLC also reports the end of the stream we just replaced,
@@ -180,7 +182,7 @@ public sealed partial class PlayerPage : Page
         if (playing && !resumeApplied && player.Length > 0)
         {
             resumeApplied = true;
-            _ = reporter!.StartAsync(TimeSpan.FromMilliseconds(position).Ticks, leaving.Token);
+            _ = reporter?.StartAsync(TimeSpan.FromMilliseconds(position).Ticks, leaving.Token);
             if (pendingSeekMs is { } ms) player.Time = ms;
             else if (pendingPercent is { } percent) player.Position = (float)(percent / 100);
             pendingSeekMs = null;
@@ -232,9 +234,12 @@ public sealed partial class PlayerPage : Page
     {
         var menu = new MenuFlyout();
         var group = Guid.NewGuid().ToString("N");
-        var qualityMenu = new MenuFlyoutSubItem { Text = Fr.Quality };
-        foreach (var q in StreamQualities.All) qualityMenu.Items.Add(Radio(q.Label, group + "q", q == quality, () => Switch(q, audioIndex, subtitleIndex)));
-        menu.Items.Add(qualityMenu);
+        if (args.LocalPath is null) // the downloaded file is the original: there is nothing to convert
+        {
+            var qualityMenu = new MenuFlyoutSubItem { Text = Fr.Quality };
+            foreach (var q in StreamQualities.All) qualityMenu.Items.Add(Radio(q.Label, group + "q", q == quality, () => Switch(q, audioIndex, subtitleIndex)));
+            menu.Items.Add(qualityMenu);
+        }
         if (detail.Audio.Count > 0)
         {
             var audioMenu = new MenuFlyoutSubItem { Text = Fr.Audio };

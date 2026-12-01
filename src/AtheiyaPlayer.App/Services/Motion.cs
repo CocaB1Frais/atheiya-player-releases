@@ -19,7 +19,10 @@ static class Motion
     static readonly Vector2 EaseStart = new(0.2f, 0.8f), EaseEnd = new(0.2f, 1f);
 
     /// <summary>A page arrives: it fades in and rises 14 px (0.3 s: a page is seen often).</summary>
-    public static void PageEnter(UIElement page)
+    public static void PageEnter(UIElement page) => Appear(page);
+
+    /// <summary>An element that was just added fades in and rises 14 px.</summary>
+    public static void Appear(UIElement page)
     {
         if (!Animations.Enabled) return;
         var visual = ElementCompositionPreview.GetElementVisual(page);
@@ -40,6 +43,89 @@ static class Motion
         visual.Opacity = 0f;
         visual.StartAnimation("Opacity", fade);
         visual.StartAnimation("Translation", rise);
+    }
+
+    /// <summary>
+    /// A button's state flipped by a click (favorite, watched, downloaded) confirms it with a small pop: it swells to 1.25 and settles.
+    /// Rare enough to be allowed some playfulness; 0.32 s.
+    /// </summary>
+    public static void Pop(UIElement element)
+    {
+        if (!Animations.Enabled || element is not FrameworkElement fe) return;
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        var compositor = visual.Compositor;
+        visual.CenterPoint = new Vector3((float)fe.ActualWidth / 2, (float)fe.ActualHeight / 2, 0);
+        var ease = compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd);
+        var pop = compositor.CreateVector3KeyFrameAnimation();
+        pop.InsertKeyFrame(0.35f, new Vector3(1.25f, 1.25f, 1f), ease);
+        pop.InsertKeyFrame(1f, Vector3.One, ease);
+        pop.Duration = TimeSpan.FromMilliseconds(320);
+        visual.StartAnimation("Scale", pop);
+    }
+
+    /// <summary>Moves a layer's opacity to <paramref name="to"/> (0.2 s), or sets it at once when <paramref name="animate"/> is false or animations are off.</summary>
+    public static void FadeTo(UIElement element, float to, bool animate = true)
+    {
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        if (!animate || !Animations.Enabled) { visual.StopAnimation("Opacity"); visual.Opacity = to; return; }
+        var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(1f, to, visual.Compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd));
+        fade.Duration = TimeSpan.FromMilliseconds(200);
+        visual.StartAnimation("Opacity", fade);
+    }
+
+    /// <summary>
+    /// The blocks of a page fade in and rise one after the other, 60 ms apart (0.35 s each), so a screen builds itself in reading order
+    /// instead of appearing whole. Blocks that are collapsed are skipped.
+    /// </summary>
+    public static void Cascade(params UIElement[] blocks)
+    {
+        if (!Animations.Enabled) return;
+        var step = 0;
+        foreach (var block in blocks)
+        {
+            if (block.Visibility != Visibility.Visible) continue;
+            var visual = ElementCompositionPreview.GetElementVisual(block);
+            var compositor = visual.Compositor;
+            ElementCompositionPreview.SetIsTranslationEnabled(block, true);
+            var ease = compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd);
+            var delay = TimeSpan.FromMilliseconds(60 * Math.Min(step++, 8));
+            var fade = compositor.CreateScalarKeyFrameAnimation();
+            fade.InsertKeyFrame(0f, 0f);
+            fade.InsertKeyFrame(1f, 1f, ease);
+            fade.Duration = TimeSpan.FromMilliseconds(350);
+            fade.DelayTime = delay;
+            fade.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+            var rise = compositor.CreateVector3KeyFrameAnimation();
+            rise.InsertKeyFrame(0f, new Vector3(0, 16, 0));
+            rise.InsertKeyFrame(1f, Vector3.Zero, ease);
+            rise.Duration = TimeSpan.FromMilliseconds(350);
+            rise.DelayTime = delay;
+            rise.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+            visual.StartAnimation("Opacity", fade);
+            visual.StartAnimation("Translation", rise);
+        }
+    }
+
+    /// <summary>An element about to be removed fades out and sinks a little (0.2 s); <paramref name="done"/> then removes it.</summary>
+    public static void Disappear(UIElement element, Action done)
+    {
+        if (!Animations.Enabled) { done(); return; }
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        var compositor = visual.Compositor;
+        ElementCompositionPreview.SetIsTranslationEnabled(element, true);
+        var ease = compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd);
+        var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(1f, 0f, ease);
+        fade.Duration = TimeSpan.FromMilliseconds(200);
+        var sink = compositor.CreateVector3KeyFrameAnimation();
+        sink.InsertKeyFrame(1f, new Vector3(0, 8, 0), ease);
+        sink.Duration = TimeSpan.FromMilliseconds(200);
+        visual.StartAnimation("Opacity", fade);
+        visual.StartAnimation("Translation", sink);
+        batch.End();
+        batch.Completed += (_, _) => done();
     }
 
     // ----- cards of a row arriving one after the other -----
@@ -105,16 +191,22 @@ static class Motion
     static Style[]? pillStyles;
     static Style? cardStyle;
 
-    /// <summary>The button under the pointer that moves: a card (zooms on hover, sinks on press) or a pill/chip/icon button (sinks on press).</summary>
-    static (Button Button, bool IsCard)? ButtonAbove(object source)
+    enum Kind { Card, Pill, Chip }
+
+    /// <summary>
+    /// The button under the pointer that moves: a card (zooms on hover, sinks on press), a white or ghost pill (grows a little on hover,
+    /// sinks on press), or a chip / navigation tab (sinks on press only).
+    /// </summary>
+    static (Button Button, Kind Kind)? ButtonAbove(object source)
     {
         cardStyle ??= (Style)Application.Current.Resources["CardButton"];
         pillStyles ??= new[] { "PillButton", "GhostPillButton", "ChipButton", "NavItemButton" }.Select(k => (Style)Application.Current.Resources[k]).ToArray();
         for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
         {
             if (node is not Button button) continue;
-            if (ReferenceEquals(button.Style, cardStyle)) return (button, true);
-            if (pillStyles.Any(style => ReferenceEquals(button.Style, style))) return (button, false);
+            if (ReferenceEquals(button.Style, cardStyle)) return (button, Kind.Card);
+            var i = Array.FindIndex(pillStyles, style => ReferenceEquals(button.Style, style));
+            if (i >= 0) return (button, i < 2 ? Kind.Pill : Kind.Chip);
         }
         return null;
     }
@@ -132,12 +224,16 @@ static class Motion
 
     static void Update(PointerRoutedEventArgs e, bool pressed)
     {
-        if (!Animations.Enabled || ButtonAbove(e.OriginalSource) is not var (button, isCard)) return;
-        if (button.ActualWidth > 400) return; // a wide row (an episode) does not move
+        if (!Animations.Enabled || ButtonAbove(e.OriginalSource) is not var (button, kind)) return;
+        var wide = button.ActualWidth > 400; // a wide row (an episode, a download) barely moves: it only sinks a hair on press
         if (e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Touch && !pressed) return; // a finger has no hover: only the press shows
         var position = e.GetCurrentPoint(button).Position;
         var inside = position.X >= 0 && position.Y >= 0 && position.X <= button.ActualWidth && position.Y <= button.ActualHeight;
-        var target = pressed ? (isCard ? 0.97f : 0.95f) : inside && isCard ? 1.05f : 1f; // pills and chips only sink on press
+        var isCard = kind == Kind.Card && !wide;
+        var target = pressed ? (wide ? 0.985f : kind == Kind.Card ? 0.97f : 0.95f)
+            : !inside || wide ? 1f
+            : kind == Kind.Card ? 1.05f
+            : kind == Kind.Pill ? 1.04f : 1f;
         if (scales.TryGetValue(button, out var last) && (float)last == target) return;
         scales.Remove(button);
         scales.Add(button, target);

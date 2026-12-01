@@ -67,10 +67,31 @@ public sealed partial class SeriesPage : Page
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         seriesId = (string)e.Parameter;
+        DownloadManager.Changed += RefreshDownloads;
         await LoadAsync();
     }
 
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => leaving.Cancel();
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        leaving.Cancel();
+        DownloadManager.Changed -= RefreshDownloads;
+    }
+
+    List<EpisodeVm> episodeRows = [];
+
+    void RefreshDownloads() { foreach (var row in episodeRows) row.RefreshDownload(); }
+
+    /// <summary>Queues the episode (its tracks are read first, so it can be played later with no server), or shows where it is.</summary>
+    async void EpisodeDownload_Click(object sender, RoutedEventArgs e)
+    {
+        var episode = ((EpisodeVm)((FrameworkElement)sender).Tag).Episode;
+        if (DownloadManager.Find(episode.Id) is not null) { Navigation.OpenDownloads(); return; }
+        StatusText.Visibility = Visibility.Collapsed;
+        ItemDetail? detail = null;
+        if (!await Navigation.RunAsync(async () => detail = await AppServices.Client.GetDetailAsync(episode.Id, leaving.Token), text => Show(StatusText, text)) || detail is null) return;
+        if (detail.MediaSourceId.Length == 0) { Show(StatusText, Fr.DownloadNoFile); return; }
+        await DownloadManager.AddAsync(detail);
+    }
 
     async Task LoadAsync()
     {
@@ -166,6 +187,8 @@ public sealed partial class SeriesPage : Page
     void ShowEpisodes(IReadOnlyList<Episode> episodes)
     {
         var rows = episodes.Select(e => new EpisodeVm(e)).ToList();
+        episodeRows = rows;
+        Motion.Stagger(EpisodesRepeater);
         EpisodesRepeater.ItemsSource = rows;
         NoEpisodesText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         foreach (var row in rows) _ = LoadThumbnailAsync(row);
@@ -233,6 +256,7 @@ public sealed partial class SeriesPage : Page
     {
         var want = !isFavorite;
         SetFavorite(want);
+        if (want) Motion.Pop(favoriteButton);
         StatusText.Visibility = Visibility.Collapsed;
         if (!await Navigation.RunAsync(() => AppServices.Client.SetFavoriteAsync(seriesId, want, leaving.Token), _ => { })) { SetFavorite(!want); Show(StatusText, Fr.ActionFailed); }
     }
@@ -241,6 +265,7 @@ public sealed partial class SeriesPage : Page
     {
         var want = !isPlayed;
         SetPlayed(want);
+        if (want) Motion.Pop(playedButton);
         StatusText.Visibility = Visibility.Collapsed;
         if (!await Navigation.RunAsync(() => AppServices.Client.SetPlayedAsync(seriesId, want, leaving.Token), _ => { })) { SetPlayed(!want); Show(StatusText, Fr.ActionFailed); }
     }

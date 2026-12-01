@@ -105,7 +105,8 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
             Links: Objects(e, "ExternalUrls", l => Str(l, "Url") is { } url ? new ExternalLink(Str(l, "Name") ?? url, url) : null),
             IsFavorite: item.IsFavorite, Played: item.Played,
             ChildCount: e.TryGetProperty("ChildCount", out var cc) && cc.ValueKind == JsonValueKind.Number ? cc.GetInt32() : null,
-            RuntimeTicks: ticks);
+            RuntimeTicks: ticks,
+            Kind: Str(e, "Type"), SeriesName: Str(e, "SeriesName"), SeasonNumber: Int(e, "ParentIndexNumber"), EpisodeNumber: Int(e, "IndexNumber"));
     }
 
     public async Task<IReadOnlyList<Season>> GetSeasonsAsync(string seriesId, CancellationToken ct)
@@ -236,6 +237,64 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
             ("ApiKey", s.AccessToken), // the HLS route answers 401 to "api_key" on this server and 200 to "ApiKey"; its playlists copy this query
         ]);
         return new Uri($"{ServerUrl}/Videos/{Uri.EscapeDataString(itemId)}/master.m3u8?{query}");
+    }
+
+    /// <summary>
+    /// Saves the original file of a title as <c>folder/baseName.ext</c> (the extension comes from the server's file name, else .mkv).
+    /// The bytes land in <c>baseName.part</c> first: calling again after a stop or a failure carries on from the bytes already there.
+    /// </summary>
+    public async Task<string> DownloadOriginalAsync(string itemId, string mediaSourceId, string folder, string baseName,
+        IProgress<DownloadProgress>? progress, CancellationToken ct)
+    {
+        const long ReportEvery = 512 * 1024;
+        Directory.CreateDirectory(folder);
+        var part = Path.Combine(folder, baseName + ".part");
+        var url = DirectPlayUrl(itemId, mediaSourceId).ToString();
+        var have = File.Exists(part) ? new FileInfo(part).Length : 0;
+
+        HttpResponseMessage res;
+        try { res = await SendCoreAsync(HttpMethod.Get, url, null, false, ct, have > 0 ? have : null, HttpCompletionOption.ResponseHeadersRead); }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+        {
+            // The partial file is not a start of what the server has now (the file changed): begin again.
+            File.Delete(part);
+            have = 0;
+            res = await SendCoreAsync(HttpMethod.Get, url, null, false, ct, null, HttpCompletionOption.ResponseHeadersRead);
+        }
+        using (res)
+        {
+            var resumed = res.StatusCode == HttpStatusCode.PartialContent;
+            if (!resumed) have = 0; // the server sent the whole file again
+            var total = res.Content.Headers.ContentRange?.Length ?? (res.Content.Headers.ContentLength is { } len ? have + len : 0);
+            var extension = Path.GetExtension(res.Content.Headers.ContentDisposition?.FileName?.Trim('"') ?? "");
+            if (extension.Length is 0 or > 6 || extension.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) extension = ".mkv";
+
+            await using (var file = new FileStream(part, resumed ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.Read))
+            {
+                await using var source = await res.Content.ReadAsStreamAsync(ct);
+                var buffer = new byte[81920];
+                var sinceReport = 0L;
+                int read;
+                while ((read = await ReadNetworkAsync(source, buffer, ct)) > 0)
+                {
+                    await file.WriteAsync(buffer.AsMemory(0, read), ct);
+                    have += read;
+                    sinceReport += read;
+                    if (sinceReport >= ReportEvery) { sinceReport = 0; progress?.Report(new DownloadProgress(have, total)); }
+                }
+            }
+            if (total > 0 && have < total) throw new ServerUnreachableException(new IOException("the connection closed before the end of the file"));
+            progress?.Report(new DownloadProgress(have, Math.Max(total, have)));
+            var final = Path.Combine(folder, baseName + extension);
+            File.Move(part, final, overwrite: true);
+            return final;
+        }
+    }
+
+    static async Task<int> ReadNetworkAsync(Stream source, byte[] buffer, CancellationToken ct)
+    {
+        try { return await source.ReadAsync(buffer, ct); }
+        catch (IOException e) { throw new ServerUnreachableException(e); }
     }
 
     // No session means we signed out (a 401 elsewhere): pages still loading get the error the app already maps to "back to sign-in".
@@ -420,13 +479,15 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
     }
 
     /// <summary>Sends the request and maps failures to our exceptions. The caller disposes the successful response.</summary>
-    async Task<HttpResponseMessage> SendCoreAsync(HttpMethod method, string pathAndQuery, string? jsonBody, bool signInCall, CancellationToken ct)
+    async Task<HttpResponseMessage> SendCoreAsync(HttpMethod method, string pathAndQuery, string? jsonBody, bool signInCall, CancellationToken ct,
+        long? rangeFrom = null, HttpCompletionOption completion = HttpCompletionOption.ResponseContentRead)
     {
         using var req = new HttpRequestMessage(method, pathAndQuery);
         req.Headers.TryAddWithoutValidation("Authorization", AuthHeader());
+        if (rangeFrom is { } from) req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(from, null);
         if (jsonBody is not null) req.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
         HttpResponseMessage res;
-        try { res = await http.SendAsync(req, ct); }
+        try { res = await http.SendAsync(req, completion, ct); }
         catch (HttpRequestException e) { throw new ServerUnreachableException(e); }
         catch (TaskCanceledException e) when (!ct.IsCancellationRequested) { throw new ServerUnreachableException(e); }
         try

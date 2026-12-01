@@ -18,6 +18,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="32" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid Width="200" Height="112" CornerRadius="12">
                         <Rectangle Fill="{x:Bind Placeholder}" />
@@ -32,6 +33,12 @@
                     <TextBlock Grid.Column="2" Text="{x:Bind RuntimeText}" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}" />
                     <FontIcon Grid.Column="3" Glyph="&#xE73E;" FontSize="18" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}"
                               Visibility="{x:Bind PlayedVisibility}" />
+                    <!-- Keeps the episode on this PC. A button in the row's button: its own press is not the row's. -->
+                    <Button Grid.Column="4" Style="{StaticResource GhostPillButton}" Tag="{x:Bind}" Click="EpisodeDownload_Click" Width="40" Height="40" Padding="0"
+                            CornerRadius="20" Margin="6,0,6,0" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind DownloadName, Mode=OneWay}"
+                            ToolTipService.ToolTip="{x:Bind DownloadName, Mode=OneWay}">
+                        <FontIcon Glyph="{x:Bind DownloadGlyph, Mode=OneWay}" FontSize="16" />
+                    </Button>
                 </Grid>
             </Button>
         </DataTemplate>

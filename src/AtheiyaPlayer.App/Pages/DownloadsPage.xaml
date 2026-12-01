@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="AtheiyaPlayer_App.Pages.DownloadsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="{StaticResource AppFont}" SizeChanged="Page_SizeChanged">
+
+    <Grid Margin="0,92,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="56,0,56,16" Orientation="Horizontal" Spacing="14">
+            <TextBlock x:Name="TitleText" FontSize="38" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+            <TextBlock x:Name="UsedText" VerticalAlignment="Bottom" Margin="0,0,0,8" Foreground="{StaticResource TextSecondary}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="List" Margin="56,6,56,40" Spacing="12" HorizontalAlignment="Left" />
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyPanel" Grid.Row="1" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
+            <FontIcon Glyph="&#xE896;" FontSize="40" Foreground="{StaticResource TextSecondary}" />
+            <TextBlock x:Name="EmptyText" FontSize="20" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource TextPrimary}" />
+            <TextBlock x:Name="EmptyHelp" FontSize="14" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" />
+        </StackPanel>
+    </Grid>
+</Page>

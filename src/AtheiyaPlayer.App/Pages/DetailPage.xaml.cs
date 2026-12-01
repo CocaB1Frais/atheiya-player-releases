@@ -21,7 +21,9 @@ public sealed partial class DetailPage : Page
     readonly WrapPanel metaPanel = new() { HorizontalSpacing = 12, VerticalSpacing = 8 };
     readonly WrapPanel tagPanel = new() { HorizontalSpacing = 8, VerticalSpacing = 8 };
     readonly TextBlock playLabel = new() { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
-    readonly Button playButton, restartButton, playedButton, favoriteButton, moreButton;
+    readonly Button playButton, restartButton, playedButton, favoriteButton, moreButton, downloadButton;
+    readonly FontIcon downloadIcon = new() { Glyph = "", FontSize = 18 };
+    readonly ProgressRing downloadRing = new() { Width = 32, Height = 32, Minimum = 0, Maximum = 100, Visibility = Visibility.Collapsed, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) };
     readonly ComboBox qualityBox = new() { MinWidth = 220, CornerRadius = new CornerRadius(14) };
     readonly ComboBox audioBox = new() { MinWidth = 220, CornerRadius = new CornerRadius(14) };
     readonly ComboBox subtitleBox = new() { MinWidth = 220, CornerRadius = new CornerRadius(14) };
@@ -50,13 +52,15 @@ public sealed partial class DetailPage : Page
         restartButton = Round("", Fr.Restart, (_, _) => PlayFrom(0));
         playedButton = Round("", Fr.MarkPlayed, Played_Click);
         favoriteButton = Round("", Fr.AddFavorite, Favorite_Click);
+        downloadButton = Round("", Fr.DownloadStart, Download_Click);
+        downloadButton.Content = new Grid { Children = { downloadIcon, downloadRing } };
         moreButton = Round("", Fr.More, (_, _) => { });
         var open = new MenuFlyoutItem { Text = Fr.OpenInJellyfin };
         open.Click += async (_, _) => await Launcher.LaunchUriAsync(new Uri($"{AppServices.ServerUrl}/web/index.html#/details?id={Uri.EscapeDataString(itemId)}"));
         moreButton.Flyout = new MenuFlyout { Items = { open } };
 
         MetaHost.Content = metaPanel;
-        ActionsHost.Content = Wrap(10, 10, playButton, restartButton, playedButton, favoriteButton, moreButton);
+        ActionsHost.Content = Wrap(10, 10, playButton, restartButton, playedButton, favoriteButton, downloadButton, moreButton);
         TagsHost.Content = tagPanel;
         videoField = Field(Fr.VideoField, new Border { Padding = new Thickness(14, 9, 14, 9), CornerRadius = new CornerRadius(14), MinWidth = 220, Background = Brush("FieldBrush"), Child = videoText });
         var qualityField = Field(Fr.Quality, qualityBox);
@@ -115,10 +119,15 @@ public sealed partial class DetailPage : Page
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         itemId = (string)e.Parameter;
+        DownloadManager.Changed += ShowDownload;
         await LoadAsync();
     }
 
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => leaving.Cancel();
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        leaving.Cancel();
+        DownloadManager.Changed -= ShowDownload;
+    }
 
     async Task LoadAsync()
     {
@@ -132,6 +141,7 @@ public sealed partial class DetailPage : Page
         Render(d);
         Busy.Visibility = Visibility.Collapsed;
         ContentScroll.Visibility = Visibility.Visible;
+        Motion.Cascade(PosterBox, TitleText, OriginalText, TaglineText, MetaHost, ActionsHost, SelectorsHost, SynopsisPanel, InfosPanel, CastSection);
         AttachGlide();
         _ = LoadPicturesAsync(d);
         _ = LoadSimilarAsync(d);
@@ -174,6 +184,7 @@ public sealed partial class DetailPage : Page
         restartButton.Visibility = playable && d.ResumePercent > 1 ? Visibility.Visible : Visibility.Collapsed;
         SetPlayed(d.Played);
         SetFavorite(d.IsFavorite);
+        ShowDownload();
         Show(NoteText, playable ? null : Fr.NoPlayableFile);
 
         // Choices.
@@ -322,6 +333,33 @@ public sealed partial class DetailPage : Page
 
     static int? TagOf(ComboBox box) => (box.SelectedItem as ComboBoxItem)?.Tag as int?;
 
+    /// <summary>The download button: a plain arrow, a ring that fills while it downloads, a white check once the title is on the PC.</summary>
+    void ShowDownload()
+    {
+        if (detail is not { } d) return;
+        var entry = DownloadManager.Find(d.Id);
+        var done = entry?.State == DownloadState.Done;
+        if (done && downloadIcon.Glyph != "" && downloadRing.Visibility == Visibility.Visible) Motion.Pop(downloadButton); // it just finished while the page was open
+        var active = entry is not null && !done;
+        downloadButton.IsEnabled = entry is not null || d.MediaSourceId.Length > 0;
+        downloadIcon.Glyph = done ? "" : "";
+        downloadRing.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+        downloadRing.IsIndeterminate = active && (entry!.TotalBytes == 0 || entry.State is DownloadState.Queued && !DownloadManager.IsRunning(d.Id));
+        if (!downloadRing.IsIndeterminate) downloadRing.Value = entry?.Percent ?? 0;
+        downloadButton.Background = done ? new SolidColorBrush(Microsoft.UI.Colors.White) : Brush("FieldBrush");
+        downloadButton.Foreground = done ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 17, 17, 17)) : Light;
+        var name = done ? Fr.DownloadSeeDone : active ? Fr.DownloadInProgress : Fr.DownloadStart;
+        AutomationProperties.SetName(downloadButton, name);
+        ToolTipService.SetToolTip(downloadButton, name);
+    }
+
+    void Download_Click(object sender, RoutedEventArgs e)
+    {
+        if (detail is not { } d) return;
+        if (DownloadManager.Find(d.Id) is not null) Navigation.OpenDownloads(); // already there: show where
+        else _ = DownloadManager.AddAsync(d);
+    }
+
     void SetPlayed(bool played)
     {
         isPlayed = played;
@@ -346,6 +384,7 @@ public sealed partial class DetailPage : Page
     {
         var want = !isFavorite;
         SetFavorite(want); // at once; undone if the server refuses
+        if (want) Motion.Pop(favoriteButton); // the heart swells when filled
         StatusText.Visibility = Visibility.Collapsed;
         if (!await Navigation.RunAsync(() => AppServices.Client.SetFavoriteAsync(itemId, want, leaving.Token), _ => { })) { SetFavorite(!want); Show(StatusText, Fr.ActionFailed); }
     }
@@ -354,6 +393,7 @@ public sealed partial class DetailPage : Page
     {
         var want = !isPlayed;
         SetPlayed(want);
+        if (want) Motion.Pop(playedButton);
         StatusText.Visibility = Visibility.Collapsed;
         if (!await Navigation.RunAsync(() => AppServices.Client.SetPlayedAsync(itemId, want, leaving.Token), _ => { })) { SetPlayed(!want); Show(StatusText, Fr.ActionFailed); }
     }

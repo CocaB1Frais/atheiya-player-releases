@@ -18,7 +18,10 @@ public sealed partial class ShellPage : Page
     readonly Dictionary<Section, Button> buttons = [];
     readonly Flyout librariesFlyout = new();
 
-    public ShellPage()
+    public ShellPage() : this(false) { }
+
+    /// <param name="offline">The server could not be reached: only the downloads are shown (nothing else works, and nothing may sign the user out).</param>
+    public ShellPage(bool offline)
     {
         InitializeComponent();
         SignOutItem.Text = Fr.SignOut;
@@ -30,7 +33,8 @@ public sealed partial class ShellPage : Page
         BuildLanguageMenu(AudioLanguageMenu, Fr.AudioLanguageLabel, withNone: false, () => Preferences.AudioLanguage, Preferences.SaveAudioLanguage);
         BuildLanguageMenu(SubtitleLanguageMenu, Fr.SubtitleLanguageLabel, withNone: true, () => Preferences.SubtitleLanguage, Preferences.SaveSubtitleLanguage);
         VersionItem.Text = string.Format(Fr.VersionLabel, Updater.Version);
-        _ = RefreshUpdateAsync(); // at launch, silently
+        if (!offline) _ = RefreshUpdateAsync(); // at launch, silently
+        else SearchButton.Visibility = Visibility.Collapsed;
         AutomationProperties.SetName(SearchButton, Fr.Search);
         AutomationProperties.SetName(AvatarButton, Fr.Account);
         Navigation.Content = ContentFrame;
@@ -43,10 +47,17 @@ public sealed partial class ShellPage : Page
         };
         Motion.InstallCardMotion(ContentFrame);
 
-        Add(Section.Home, Fr.NavHome, () => ShowPage(Section.Home, typeof(HomePage), Fr.NavHome));
-        var libraries = Add(Section.Libraries, Fr.NavLibraries + " ▾", null);
-        Add(Section.Requests, Fr.NavRequests, () => ShowPage(Section.Requests, typeof(RequestsPage), Fr.NavRequests));
-        Add(Section.Downloads, Fr.NavDownloads, () => ShowPage(Section.Downloads, typeof(ComingSoonPage), Fr.NavDownloads));
+        Button? libraries = null;
+        if (!offline)
+        {
+            Add(Section.Home, Fr.NavHome, () => ShowPage(Section.Home, typeof(HomePage), Fr.NavHome));
+            libraries = Add(Section.Libraries, Fr.NavLibraries + " ▾", null);
+        }
+        // Requests (Seerr) are left out of the bar: the server's Seerr is on Plex and cannot be linked to Jellyfin accounts. The page stays in the code.
+        Add(Section.Downloads, Fr.NavDownloads, () => ShowPage(Section.Downloads, typeof(DownloadsPage), null));
+        DownloadManager.Initialize(resume: !offline); // offline, nothing is restarted: it would only fail
+        Navigation.DownloadsOpener = () => ShowPage(Section.Downloads, typeof(DownloadsPage), null);
+        if (offline) { ShowPage(Section.Downloads, typeof(DownloadsPage), null); return; }
 
         var panel = new LibrariesPanel();
         panel.Chosen += lib => { librariesFlyout.Hide(); Navigation.OpenLibrary(lib); };
@@ -55,14 +66,25 @@ public sealed partial class ShellPage : Page
         librariesFlyout.Opening += (_, _) => panel.Width = Math.Clamp(ActualWidth - 96, 360, 900);
         librariesFlyout.Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Bottom;
         librariesFlyout.FlyoutPresenterStyle = (Style)Application.Current.Resources["GlassFlyoutPresenter"];
-        libraries.Flyout = librariesFlyout;
+        libraries!.Flyout = librariesFlyout;
 
         ShowPage(Section.Home, typeof(HomePage), Fr.NavHome);
     }
 
+    // Each tab is three layers: a white pill and the dark label fade in when it is chosen while the light label fades out,
+    // so choosing a tab melts from one to the next instead of switching.
+    readonly Dictionary<Section, (Border Pill, TextBlock Light, TextBlock Dark)> tabLayers = [];
+    bool tabsShown;
+
     Button Add(Section section, string label, Action? onClick)
     {
-        var button = new Button { Content = label, Style = (Style)Application.Current.Resources["NavItemButton"] };
+        var pill = new Border { CornerRadius = new CornerRadius(18), Background = new SolidColorBrush(Microsoft.UI.Colors.White), Opacity = 0 };
+        var margin = new Thickness(16, 8, 16, 8);
+        var light = new TextBlock { Text = label, Margin = margin, FontWeight = Microsoft.UI.Text.FontWeights.Medium, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 166, 168, 187)) };
+        var dark = new TextBlock { Text = label, Margin = margin, FontWeight = Microsoft.UI.Text.FontWeights.Medium, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 17, 17, 17)), Opacity = 0 };
+        var button = new Button { Style = (Style)Application.Current.Resources["NavItemButton"], Padding = new Thickness(0), Content = new Grid { Children = { pill, light, dark } } };
+        AutomationProperties.SetName(button, label.TrimEnd(' ', '▾'));
+        tabLayers[section] = (pill, light, dark);
         if (onClick is not null) button.Click += (_, _) => onClick();
         buttons[section] = button;
         NavItems.Children.Add(button);
@@ -71,15 +93,17 @@ public sealed partial class ShellPage : Page
 
     void Highlight(Section section)
     {
-        foreach (var (s, button) in buttons)
+        foreach (var (s, layers) in tabLayers)
         {
             var on = s == section;
-            button.Background = new SolidColorBrush(on ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Transparent);
-            button.Foreground = new SolidColorBrush(on ? Windows.UI.Color.FromArgb(255, 17, 17, 17) : Windows.UI.Color.FromArgb(255, 166, 168, 187));
+            Motion.FadeTo(layers.Pill, on ? 1 : 0, tabsShown);
+            Motion.FadeTo(layers.Dark, on ? 1 : 0, tabsShown);
+            Motion.FadeTo(layers.Light, on ? 0 : 1, tabsShown);
         }
+        tabsShown = true;
     }
 
-    void ShowPage(Section section, Type page, object parameter)
+    void ShowPage(Section section, Type page, object? parameter)
     {
         Highlight(section);
         ContentFrame.BackStack.Clear();

@@ -22,6 +22,27 @@ public sealed class EpisodeVm(Episode episode) : INotifyPropertyChanged
     public Visibility PlayedVisibility => episode.Played ? Visibility.Visible : Visibility.Collapsed;
     public Brush Placeholder => Gradients.ForName(episode.Name);
 
+    // The download button of the row: an arrow, turning arrows while it is in the queue or downloading, a check once it is on the PC.
+    public string DownloadGlyph => Services.DownloadManager.Find(episode.Id) switch
+    {
+        null => "",
+        { State: DownloadState.Done } => "",
+        _ => "",
+    };
+
+    public string DownloadName => Services.DownloadManager.Find(episode.Id) switch
+    {
+        null => Fr.DownloadStart,
+        { State: DownloadState.Done } => Fr.DownloadSeeDone,
+        _ => Fr.DownloadInProgress,
+    };
+
+    public void RefreshDownload()
+    {
+        PropertyChanged?.Invoke(this, new(nameof(DownloadGlyph)));
+        PropertyChanged?.Invoke(this, new(nameof(DownloadName)));
+    }
+
     public ImageSource? Image
     {
         get => image;
