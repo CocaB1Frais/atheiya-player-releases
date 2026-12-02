@@ -21,7 +21,8 @@ public sealed partial class DetailPage : Page
     readonly WrapPanel metaPanel = new() { HorizontalSpacing = 12, VerticalSpacing = 8 };
     readonly WrapPanel tagPanel = new() { HorizontalSpacing = 8, VerticalSpacing = 8 };
     readonly TextBlock playLabel = new() { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
-    readonly Button playButton, restartButton, playedButton, favoriteButton, moreButton, downloadButton;
+    readonly Button playButton, restartButton, playedButton, favoriteButton, moreButton, downloadButton, watchlistButton;
+    readonly Action refreshWatchlist;
     readonly FontIcon downloadIcon = new() { Glyph = "", FontSize = 18 };
     readonly ProgressRing downloadRing = new() { Width = 32, Height = 32, Minimum = 0, Maximum = 100, Visibility = Visibility.Collapsed, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) };
     readonly ComboBox qualityBox = new() { MinWidth = 220, CornerRadius = new CornerRadius(14) };
@@ -52,6 +53,7 @@ public sealed partial class DetailPage : Page
         restartButton = Round("", Fr.Restart, (_, _) => PlayFrom(0));
         playedButton = Round("", Fr.MarkPlayed, Played_Click);
         favoriteButton = Round("", Fr.AddFavorite, Favorite_Click);
+        (watchlistButton, refreshWatchlist) = WatchlistButton.Create(() => itemId);
         downloadButton = Round("", Fr.DownloadStart, Download_Click);
         downloadButton.Content = new Grid { Children = { downloadIcon, downloadRing } };
         moreButton = Round("", Fr.More, (_, _) => { });
@@ -60,7 +62,7 @@ public sealed partial class DetailPage : Page
         moreButton.Flyout = new MenuFlyout { Items = { open } };
 
         MetaHost.Content = metaPanel;
-        ActionsHost.Content = Wrap(10, 10, playButton, restartButton, playedButton, favoriteButton, downloadButton, moreButton);
+        ActionsHost.Content = Wrap(10, 10, playButton, restartButton, playedButton, favoriteButton, watchlistButton, downloadButton, moreButton);
         TagsHost.Content = tagPanel;
         videoField = Field(Fr.VideoField, new Border { Padding = new Thickness(14, 9, 14, 9), CornerRadius = new CornerRadius(14), MinWidth = 220, Background = Brush("FieldBrush"), Child = videoText });
         var qualityField = Field(Fr.Quality, qualityBox);
@@ -185,6 +187,7 @@ public sealed partial class DetailPage : Page
         SetPlayed(d.Played);
         SetFavorite(d.IsFavorite);
         ShowDownload();
+        refreshWatchlist();
         Show(NoteText, playable ? null : Fr.NoPlayableFile);
 
         // Choices.

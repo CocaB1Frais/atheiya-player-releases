@@ -21,18 +21,21 @@ public sealed partial class LibraryPage : Page
         (Fr.SortRecent, "DateCreated", true), (Fr.SortTitle, "SortName", false), (Fr.SortYear, "ProductionYear", true), (Fr.SortRating, "CommunityRating", true),
     ];
 
-    readonly CancellationTokenSource leaving = new();
+    CancellationTokenSource leaving = new();
     readonly ObservableCollection<CardVm> items = [];
     readonly HashSet<string> ids = [];
     readonly Dictionary<string, Button> letters = [];
     Library library = null!;
-    bool isFavorites, loading, onlyUnplayed, onlyFavorites;
+    bool isFavorites, isWatchlist, loading, onlyUnplayed, onlyFavorites;
+    string? shownLibraryId;
     int total, generation, sort;
     string? genre, letter;
 
     public LibraryPage()
     {
         InitializeComponent();
+        // Coming back from a film (the back button, the mouse's side button) finds the grid as it was: same sort, filters and scroll.
+        NavigationCacheMode = NavigationCacheMode.Required;
         PosterGrid.ItemsSource = items;
         UnplayedButton.Content = Fr.FilterUnplayed;
         FavoritesButton.Content = Fr.FilterFavorites;
@@ -46,20 +49,37 @@ public sealed partial class LibraryPage : Page
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
-        library = (Library)e.Parameter;
-        isFavorites = library.Id == Navigation.FavoritesLibrary.Id;
+        var requested = (Library)e.Parameter;
+        leaving = new CancellationTokenSource(); // the previous one was cancelled when the page was left
+        Navigation.LibraryChanged += OnLibraryChanged;
+        if (e.NavigationMode != NavigationMode.New && shownLibraryId == requested.Id && items.Count > 0)
+        {
+            foreach (var card in items.Where(c => c.Image is null)) _ = LoadPictureAsync(card); // pictures cancelled when it was left
+            return;
+        }
+        library = requested;
+        shownLibraryId = requested.Id;
+        isFavorites = library.IsFavorites;
+        isWatchlist = library.IsWatchlist;
         TitleText.Text = library.Name;
         GenreButton.Content = Fr.FilterGenre + " ▾";
-        FavoritesButton.Visibility = isFavorites ? Visibility.Collapsed : Visibility.Visible;
-        _ = LoadGenresAsync();
+        FavoritesButton.Visibility = isFavorites || isWatchlist ? Visibility.Collapsed : Visibility.Visible;
+        var plain = isWatchlist ? Visibility.Collapsed : Visibility.Visible; // a hand-picked list has nothing to sort or filter
+        GenreButton.Visibility = UnplayedButton.Visibility = SortButton.Visibility = RandomButton.Visibility = plain;
+        AzIndex.Visibility = plain;
+        if (!isWatchlist) _ = LoadGenresAsync();
         await ReloadAsync();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         leaving.Cancel();
+        Navigation.LibraryChanged -= OnLibraryChanged;
         Draw.Hide();
     }
+
+    /// <summary>A favorite or a "À regarder" changed somewhere: those two lists follow it at once.</summary>
+    void OnLibraryChanged() { if (isFavorites || isWatchlist) _ = ReloadAsync(); }
 
     /// <summary>Starts again from the first page (a filter, the sort or the letter changed).</summary>
     async Task ReloadAsync()
@@ -80,6 +100,7 @@ public sealed partial class LibraryPage : Page
         loading = true;
         var mine = generation;
         Busy.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (isWatchlist) { await LoadWatchlistAsync(); return; }
         var query = new ItemQuery(
             ParentId: isFavorites ? null : library.Id, SortBy: Sorts[sort].SortBy, Descending: Sorts[sort].Descending,
             OnlyUnplayed: onlyUnplayed, OnlyFavorites: isFavorites || onlyFavorites, Genre: genre, NameStartsWith: letter,
@@ -101,8 +122,34 @@ public sealed partial class LibraryPage : Page
             _ = LoadPictureAsync(card);
         }
         CountText.Text = total == 1 ? Fr.TitleCountOne : string.Format(Fr.TitleCountMany, total);
-        if (items.Count == 0) ShowMessage(Fr.NoTitles, retry: false);
+        if (items.Count == 0) ShowMessage(isFavorites ? Fr.FavoritesEmpty + " " + Fr.FavoritesEmptyHelp : Fr.NoTitles, retry: false);
         FrameMeter.Note($"library {library.Name} items={items.Count} unique={ids.Count} total={total}");
+    }
+
+    /// <summary>"À regarder": the whole list at once, in the order it was made (newest first); titles removed from the server are skipped.</summary>
+    async Task LoadWatchlistAsync()
+    {
+        var mine = generation;
+        var wanted = AppServices.Watchlist.Ids.ToList();
+        loading = false;
+        if (wanted.Count == 0) { Busy.Visibility = Visibility.Collapsed; CountText.Text = ""; ShowMessage(Fr.WatchlistEmpty + " " + Fr.WatchlistEmptyHelp, retry: false); return; }
+        Busy.Visibility = Visibility.Visible;
+        ItemPage? page = null;
+        var ok = await Navigation.RunAsync(async () => page = await AppServices.Client.GetItemsAsync(new ItemQuery(Ids: wanted, Limit: wanted.Count), leaving.Token), text => ShowMessage(text, retry: true));
+        if (mine != generation) return;
+        Busy.Visibility = Visibility.Collapsed;
+        if (!ok || page is null || leaving.IsCancellationRequested) return;
+        total = page.Items.Count;
+        Motion.Stagger(PosterGrid);
+        foreach (var item in page.Items.OrderBy(i => wanted.IndexOf(i.Id)))
+        {
+            if (!ids.Add(item.Id)) continue;
+            var card = new CardVm(item);
+            items.Add(card);
+            _ = LoadPictureAsync(card);
+        }
+        CountText.Text = total == 1 ? Fr.TitleCountOne : string.Format(Fr.TitleCountMany, total);
+        if (items.Count == 0) ShowMessage(Fr.WatchlistEmpty, retry: false);
     }
 
     async Task LoadPictureAsync(CardVm card)

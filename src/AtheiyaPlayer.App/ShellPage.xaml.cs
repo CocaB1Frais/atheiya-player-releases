@@ -13,7 +13,7 @@ namespace AtheiyaPlayer_App;
 /// <summary>The signed-in frame: pill navigation on top (Accueil, Bibliothèques, Demandes, Téléchargements), the current page below.</summary>
 public sealed partial class ShellPage : Page
 {
-    enum Section { Home, Libraries, Requests, Downloads }
+    enum Section { Home, Libraries, Favorites, Watchlist, Random, Downloads }
 
     readonly Dictionary<Section, Button> buttons = [];
     readonly Flyout librariesFlyout = new();
@@ -38,6 +38,9 @@ public sealed partial class ShellPage : Page
         AutomationProperties.SetName(SearchButton, Fr.Search);
         AutomationProperties.SetName(AvatarButton, Fr.Account);
         Navigation.Content = ContentFrame;
+        Navigation.ToastShower = ShowToast;
+        // The mouse's side buttons go back and forward, like in a browser.
+        AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(OnPointerPressed), true);
         Navigation.LibraryOpener = ShowLibrary;
         // The player is full screen: no navigation bar over the picture.
         ContentFrame.Navigated += (_, e) =>
@@ -46,6 +49,7 @@ public sealed partial class ShellPage : Page
             if (e.SourcePageType != typeof(PlayerPage) && e.Content is UIElement page) Motion.PageEnter(page);
         };
         Motion.InstallCardMotion(ContentFrame);
+        CardMenu.Install(ContentFrame);
 
         Button? libraries = null;
         if (!offline)
@@ -54,6 +58,12 @@ public sealed partial class ShellPage : Page
             libraries = Add(Section.Libraries, Fr.NavLibraries + " ▾", null);
         }
         // Requests (Seerr) are left out of the bar: the server's Seerr is on Plex and cannot be linked to Jellyfin accounts. The page stays in the code.
+        if (!offline)
+        {
+            Add(Section.Favorites, Fr.NavFavorites, () => ShowPage(Section.Favorites, typeof(LibraryPage), Navigation.FavoritesLibrary));
+            Add(Section.Watchlist, Fr.NavWatchlist, () => ShowPage(Section.Watchlist, typeof(LibraryPage), Navigation.WatchlistLibrary));
+            Add(Section.Random, Fr.NavRandom, () => ShowPage(Section.Random, typeof(DicePage), null));
+        }
         Add(Section.Downloads, Fr.NavDownloads, () => ShowPage(Section.Downloads, typeof(DownloadsPage), null));
         DownloadManager.Initialize(resume: !offline); // offline, nothing is restarted: it would only fail
         Navigation.DownloadsOpener = () => ShowPage(Section.Downloads, typeof(DownloadsPage), null);
@@ -114,6 +124,29 @@ public sealed partial class ShellPage : Page
 
     void Search_Click(object sender, RoutedEventArgs e) => Navigation.OpenSearch();
 
+    void OnPointerPressed(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        var props = e.GetCurrentPoint(this).Properties;
+        if (props.IsXButton1Pressed) { Navigation.Back(); e.Handled = true; }
+        else if (props.IsXButton2Pressed) { Navigation.Forward(); e.Handled = true; }
+    }
+
+    Microsoft.UI.Dispatching.DispatcherQueueTimer? toastTimer;
+
+    /// <summary>A short message at the bottom of the window (a favorite added, a download started); it fades away by itself.</summary>
+    void ShowToast(string text)
+    {
+        ToastText.Text = text;
+        ToastBox.Visibility = Visibility.Visible;
+        Motion.Appear(ToastBox);
+        toastTimer?.Stop();
+        toastTimer = DispatcherQueue.CreateTimer();
+        toastTimer.Interval = TimeSpan.FromMilliseconds(2400);
+        toastTimer.IsRepeating = false;
+        toastTimer.Tick += (_, _) => Motion.Disappear(ToastBox, () => ToastBox.Visibility = Visibility.Collapsed);
+        toastTimer.Start();
+    }
+
     void Animations_Click(object sender, RoutedEventArgs e) => Animations.SetEnabled(AnimationsItem.IsChecked);
 
     bool installing;
@@ -124,7 +157,8 @@ public sealed partial class ShellPage : Page
         if (installing) return; // a download is running: its progress and result stay as they are
         var newer = await Updater.CheckAsync();
         UpdateItem.Visibility = newer is null ? Visibility.Collapsed : Visibility.Visible;
-        if (newer is not null) UpdateItem.Text = string.Format(Fr.UpdateTo, newer);
+        UpdatePill.Visibility = newer is null ? Visibility.Collapsed : Visibility.Visible; // visible in the bar, not only in the account menu
+        if (newer is not null) { UpdateItem.Text = string.Format(Fr.UpdateTo, newer); UpdatePillText.Text = string.Format(Fr.UpdateAvailable, newer); }
     }
 
     void AccountMenu_Opening(object? sender, object e) => _ = RefreshUpdateAsync();
@@ -138,6 +172,7 @@ public sealed partial class ShellPage : Page
         if (installing) return;
         installing = true;
         UpdateItem.Visibility = Visibility.Collapsed;
+        UpdatePill.Visibility = Visibility.Collapsed;
         UpdateStatus.Visibility = Visibility.Visible;
         UpdateStatus.Text = string.Format(Fr.UpdateDownloading, 0);
         var ok = await Updater.DownloadAsync(percent => DispatcherQueue.TryEnqueue(() => UpdateStatus.Text = string.Format(Fr.UpdateDownloading, percent)));

@@ -24,6 +24,16 @@
     <SolidColorBrush x:Key="ErrorBrush" Color="#FF7A72" />
     <SolidColorBrush x:Key="ErrorTint" Color="#24FF453A" />
 
+    <!-- Light catches the top edge of a ghost pill. -->
+    <LinearGradientBrush x:Key="GhostBorderBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#40FFFFFF" Offset="0" />
+        <GradientStop Color="#14FFFFFF" Offset="1" />
+    </LinearGradientBrush>
+
+    <!--
+      A pill: the feedback is a layer of light, not a dimmed button. A sheen lights the top edge and shades the bottom a little (depth),
+      the pointer adds light, the press adds shade. The zoom on hover and the sink on press are drawn by Motion.
+    -->
     <ControlTemplate x:Key="PillTemplate" TargetType="Button">
         <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
               BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
@@ -31,10 +41,45 @@
                 <VisualStateGroup x:Name="CommonStates">
                     <VisualState x:Name="Normal" />
                     <VisualState x:Name="PointerOver">
-                        <VisualState.Setters><Setter Target="Root.Opacity" Value="0.88" /></VisualState.Setters>
+                        <VisualState.Setters><Setter Target="Hover.Opacity" Value="1" /></VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Pressed">
-                        <VisualState.Setters><Setter Target="Root.Opacity" Value="0.7" /></VisualState.Setters>
+                        <VisualState.Setters><Setter Target="Press.Opacity" Value="1" /></VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters><Setter Target="Root.Opacity" Value="0.4" /></VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Border x:Name="Sheen" CornerRadius="{TemplateBinding CornerRadius}" IsHitTestVisible="False">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#2EFFFFFF" Offset="0" />
+                        <GradientStop Color="#00FFFFFF" Offset="0.5" />
+                        <GradientStop Color="#18000000" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border x:Name="Hover" Background="#22FFFFFF" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" IsHitTestVisible="False" />
+            <Border x:Name="Press" Background="#2E000000" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" IsHitTestVisible="False" />
+            <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                              Foreground="{TemplateBinding Foreground}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Grid>
+    </ControlTemplate>
+
+    <!-- Posters, rows, chips and navigation tabs: no sheen (they sit on pictures or glass), just a breath of light under the pointer. -->
+    <ControlTemplate x:Key="FlatTemplate" TargetType="Button">
+        <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+              BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters><Setter Target="Hover.Opacity" Value="1" /></VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters><Setter Target="Press.Opacity" Value="1" /></VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Disabled">
                         <VisualState.Setters><Setter Target="Root.Opacity" Value="0.4" /></VisualState.Setters>
@@ -44,6 +89,8 @@
             <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
                               Foreground="{TemplateBinding Foreground}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <Border x:Name="Hover" Background="#0DFFFFFF" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" IsHitTestVisible="False" />
+            <Border x:Name="Press" Background="#1F000000" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" IsHitTestVisible="False" />
         </Grid>
     </ControlTemplate>
 
@@ -60,6 +107,7 @@
     </Style>
 
     <Style x:Key="NavItemButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+        <Setter Property="Template" Value="{StaticResource FlatTemplate}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="#A6A8BB" />
         <Setter Property="CornerRadius" Value="18" />
@@ -79,6 +127,7 @@
 
     <!-- A poster or a card that opens something: a real Button, so the keyboard reaches it. -->
     <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+        <Setter Property="Template" Value="{StaticResource FlatTemplate}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Padding" Value="0" />
@@ -88,6 +137,7 @@
 
     <!-- A filter or sort chip. The page sets Background and Foreground to show it is on. -->
     <Style x:Key="ChipButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+        <Setter Property="Template" Value="{StaticResource FlatTemplate}" />
         <Setter Property="Background" Value="#14FFFFFF" />
         <Setter Property="Foreground" Value="#D0D2E6" />
         <Setter Property="BorderBrush" Value="#1FFFFFFF" />
@@ -102,7 +152,7 @@
     <Style x:Key="GhostPillButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
         <Setter Property="Background" Value="#1AFFFFFF" />
         <Setter Property="Foreground" Value="#F5F5F7" />
-        <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+        <Setter Property="BorderBrush" Value="{StaticResource GhostBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 </ResourceDictionary>

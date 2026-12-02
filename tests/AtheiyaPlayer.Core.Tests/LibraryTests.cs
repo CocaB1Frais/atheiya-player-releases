@@ -82,6 +82,58 @@ public class LibraryTests
         Assert.Contains("limit=40", Query(server));
     }
 
+    static string Items(string id, int total) => $$"""{"Items":[{"Id":"{{id}}1","Name":"{{id}}1","Type":"Movie"},{"Id":"{{id}}2","Name":"{{id}}2","Type":"Movie"}],"TotalRecordCount":{{total}}}""";
+
+    [Fact]
+    public async Task GetRandomPoolAsync_without_libraries_draws_in_the_whole_server()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Items", Items("a", 500)));
+
+        var pool = await client.GetRandomPoolAsync([], true, false, 40, CancellationToken.None);
+
+        Assert.Equal(["a1", "a2"], pool.Select(i => i.Id));
+        var q = Query(server);
+        Assert.DoesNotContain("parentId", q);
+        Assert.Contains("includeItemTypes=Movie%2CSeries", q);
+        Assert.Contains("filters=IsUnplayed", q);
+    }
+
+    [Theory]
+    [InlineData(0, "a1")]    // the first position falls in the first library
+    [InlineData(1500, "b1")] // the last one falls in the last library
+    public async Task GetRandomPoolAsync_with_several_libraries_weights_each_by_its_size(long position, string winner)
+    {
+        var (client, server) = await SignedIn(s => s.Sequence("GET", "/Items", Items("a", 1000), Items("b", 600)));
+        var libraries = new[] { new Library("l1", "Films", "movies"), new Library("l2", "Séries", "tvshows") };
+
+        var pool = await client.GetRandomPoolAsync(libraries, false, false, 40, CancellationToken.None, pick: total => { Assert.Equal(1600, total); return position; });
+
+        Assert.Equal(winner, pool[0].Id);
+        Assert.Equal(4, pool.Count);
+        Assert.Equal(pool.Count, pool.Select(i => i.Id).Distinct().Count());
+        Assert.Contains("parentId=l1", server.Requests[^2].RequestUri!.Query);
+        Assert.Contains("parentId=l2", Query(server));
+    }
+
+    [Fact]
+    public async Task GetRandomPoolAsync_with_empty_libraries_returns_nothing()
+    {
+        var (client, _) = await SignedIn(s => s.On("GET", "/Items", """{"Items":[],"TotalRecordCount":0}"""));
+
+        var libraries = new[] { new Library("l1", "Films", "movies"), new Library("l2", "Séries", "tvshows") };
+        Assert.Empty(await client.GetRandomPoolAsync(libraries, false, false, 40, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetItemsAsync_can_ask_for_titles_by_id()
+    {
+        var (client, server) = await SignedIn(s => s.On("GET", "/Items", Items("a", 2)));
+
+        await client.GetItemsAsync(new ItemQuery(Ids: ["x1", "x2"], Limit: 200), CancellationToken.None);
+
+        Assert.Contains("ids=x1%2Cx2", Query(server));
+    }
+
     [Fact]
     public async Task GetRandomAsync_with_the_favorites_chip_stays_in_the_library()
     {

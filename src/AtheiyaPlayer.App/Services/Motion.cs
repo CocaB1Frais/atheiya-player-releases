@@ -28,9 +28,9 @@ static class Motion
         var compositor = visual.Compositor;
         visual.StartAnimation("CenterPoint", compositor.CreateExpressionAnimation("Vector3(this.Target.Size.X / 2, this.Target.Size.Y / 2, 0)"));
         var grow = compositor.CreateVector3KeyFrameAnimation();
-        grow.InsertKeyFrame(0f, new Vector3(0.97f, 0.97f, 1f));
+        grow.InsertKeyFrame(0f, new Vector3(0.95f, 0.95f, 1f));
         grow.InsertKeyFrame(1f, Vector3.One, compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd));
-        grow.Duration = TimeSpan.FromMilliseconds(380);
+        grow.Duration = TimeSpan.FromMilliseconds(450);
         visual.StartAnimation("Scale", grow);
     }
 
@@ -48,10 +48,10 @@ static class Motion
         var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
         var fade = compositor.CreateScalarKeyFrameAnimation();
         fade.InsertKeyFrame(1f, 0f, ease);
-        fade.Duration = TimeSpan.FromMilliseconds(160);
+        fade.Duration = TimeSpan.FromMilliseconds(200);
         var swell = compositor.CreateVector3KeyFrameAnimation();
-        swell.InsertKeyFrame(1f, new Vector3(1.04f, 1.04f, 1f), ease);
-        swell.Duration = TimeSpan.FromMilliseconds(160);
+        swell.InsertKeyFrame(1f, new Vector3(1.06f, 1.06f, 1f), ease);
+        swell.Duration = TimeSpan.FromMilliseconds(200);
         visual.StartAnimation("Opacity", fade);
         visual.StartAnimation("Scale", swell);
         batch.End();
@@ -139,13 +139,13 @@ static class Motion
             var fade = compositor.CreateScalarKeyFrameAnimation();
             fade.InsertKeyFrame(0f, 0f);
             fade.InsertKeyFrame(1f, 1f, ease);
-            fade.Duration = TimeSpan.FromMilliseconds(350);
+            fade.Duration = TimeSpan.FromMilliseconds(420);
             fade.DelayTime = delay;
             fade.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
             var rise = compositor.CreateVector3KeyFrameAnimation();
-            rise.InsertKeyFrame(0f, new Vector3(0, 16, 0));
+            rise.InsertKeyFrame(0f, new Vector3(0, 24, 0));
             rise.InsertKeyFrame(1f, Vector3.Zero, ease);
-            rise.Duration = TimeSpan.FromMilliseconds(350);
+            rise.Duration = TimeSpan.FromMilliseconds(420);
             rise.DelayTime = delay;
             rise.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
             visual.StartAnimation("Opacity", fade);
@@ -278,8 +278,8 @@ static class Motion
         var isCard = kind == Kind.Card && !wide;
         var target = pressed ? (wide ? 0.985f : kind == Kind.Card ? 0.97f : 0.95f)
             : !inside || wide ? 1f
-            : kind == Kind.Card ? 1.05f
-            : kind == Kind.Pill ? 1.04f : 1f;
+            : kind == Kind.Card ? 1.07f
+            : kind == Kind.Pill ? 1.06f : 1f;
         if (scales.TryGetValue(button, out var last) && (float)last == target) return;
         scales.Remove(button);
         scales.Add(button, target);
@@ -291,7 +291,7 @@ static class Motion
         visual.CenterPoint = new Vector3((float)face.ActualWidth / 2, (float)face.ActualHeight / 2, 0);
         var zoom = compositor.CreateVector3KeyFrameAnimation();
         zoom.InsertKeyFrame(1f, new Vector3(target, target, 1f), compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd));
-        zoom.Duration = TimeSpan.FromMilliseconds(pressed ? 90 : 200);
+        zoom.Duration = TimeSpan.FromMilliseconds(pressed ? 90 : 240);
         visual.StartAnimation("Scale", zoom);
     }
 }

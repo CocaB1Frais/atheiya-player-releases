@@ -26,6 +26,27 @@ static class Navigation
 
     public static void OpenDownloads() => DownloadsOpener?.Invoke();
 
+    /// <summary>Raised after a favorite or an "À regarder" changed, so the pages that list them can refresh.</summary>
+    public static event Action? LibraryChanged;
+
+    public static void NotifyLibraryChanged() => LibraryChanged?.Invoke();
+
+    /// <summary>The "À regarder" tab and page: the same list page, fed by the user's own list.</summary>
+    public static readonly Library WatchlistLibrary = new(Library.WatchlistId, Fr.NavWatchlist, "");
+
+    /// <summary>Set by the shell: shows a short message at the bottom of the window.</summary>
+    public static Action<string>? ToastShower { get; set; }
+
+    public static void Toast(string text) => ToastShower?.Invoke(text);
+
+    /// <summary>Moves forward in the history (the mouse's side button). False when there is nowhere to go.</summary>
+    public static bool Forward()
+    {
+        if (Content is not { CanGoForward: true }) return false;
+        Content.GoForward();
+        return true;
+    }
+
     /// <summary>The Favoris tile and page: the same list page as a library, filtered on favorites.</summary>
     public static readonly Library FavoritesLibrary = new(Library.FavoritesId, Fr.NavFavorites, "");
 

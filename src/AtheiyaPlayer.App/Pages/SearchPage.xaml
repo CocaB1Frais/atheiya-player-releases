@@ -19,11 +19,11 @@
                             <Image Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />
                             <TextBlock Text="{x:Bind Title}" Visibility="{x:Bind NoImageVisibility, Mode=OneWay}" Margin="14" TextWrapping="Wrap"
                                        FontSize="16" FontWeight="SemiBold" VerticalAlignment="Bottom" Foreground="White" />
-                            <Border Visibility="{x:Bind PlayedVisibility}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
+                            <Border Visibility="{x:Bind PlayedVisibility, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
                                     Width="26" Height="26" CornerRadius="13" Background="#CC000000">
                                 <FontIcon Glyph="&#xE73E;" FontSize="14" Foreground="White" />
                             </Border>
-                            <Border Visibility="{x:Bind FavoriteVisibility}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
+                            <Border Visibility="{x:Bind FavoriteVisibility, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
                                     Width="26" Height="26" CornerRadius="13" Background="#CC000000">
                                 <FontIcon Glyph="&#xEB52;" FontSize="14" Foreground="#FF6B8A" />
                             </Border>

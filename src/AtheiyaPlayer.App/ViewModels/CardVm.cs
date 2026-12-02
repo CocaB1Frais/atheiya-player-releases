@@ -25,6 +25,14 @@ public sealed class CardVm(MediaItem item) : INotifyPropertyChanged
     public Visibility PlayedVisibility => item.Played ? Visibility.Visible : Visibility.Collapsed;
     public Visibility FavoriteVisibility => item.IsFavorite ? Visibility.Visible : Visibility.Collapsed;
 
+    /// <summary>The title changed on the server (a favorite, watched): the badges on the poster follow.</summary>
+    public void Apply(MediaItem updated)
+    {
+        item = updated;
+        PropertyChanged?.Invoke(this, new(nameof(PlayedVisibility)));
+        PropertyChanged?.Invoke(this, new(nameof(FavoriteVisibility)));
+    }
+
     public ImageSource? Image
     {
         get => image;

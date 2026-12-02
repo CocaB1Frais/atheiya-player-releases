@@ -13,6 +13,7 @@ static class AppServices
     public static readonly JellyfinClient Client;
     public static readonly AuthService Auth;
     public static readonly ImageCache Images;
+    public static readonly Watchlist Watchlist;
 
     static Task<IReadOnlyList<Library>>? libraries;
 
@@ -46,6 +47,7 @@ static class AppServices
         var deviceId = File.ReadAllText(deviceIdFile).Trim();
         Client = new JellyfinClient(new HttpClient { BaseAddress = new Uri(ServerUrl), Timeout = TimeSpan.FromSeconds(20) }, deviceId);
         Auth = new AuthService(Client, new CredentialStore(ServerUrl, deviceId));
+        Watchlist = new Watchlist(Path.Combine(DataDir, "watchlist.txt"));
         Images = new ImageCache(new HttpClient { Timeout = TimeSpan.FromSeconds(20) }, Path.Combine(DataDir, "images"));
     }
 }

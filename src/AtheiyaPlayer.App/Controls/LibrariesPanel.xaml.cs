@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace AtheiyaPlayer_App.Controls;
 
-/// <summary>The Bibliothèques panel: one tile per library of the server, plus Favoris.</summary>
+/// <summary>The Bibliothèques panel: one tile per library of the server (Favoris and À regarder have their own tabs).</summary>
 public sealed partial class LibrariesPanel : UserControl
 {
     /// <summary>Raised with the chosen library (the Favoris tile is <see cref="Navigation.FavoritesLibrary"/>).</summary>
@@ -38,7 +38,7 @@ public sealed partial class LibrariesPanel : UserControl
         });
         Busy.Visibility = Visibility.Collapsed;
         if (!ok) return;
-        var tiles = libs.Append(Navigation.FavoritesLibrary).Select(l => new LibraryTileVm(l)).ToList();
+        var tiles = libs.Select(l => new LibraryTileVm(l)).ToList();
         Tiles.ItemsSource = tiles;
         foreach (var tile in tiles) _ = LoadPictureAsync(tile, leaving.Token);
     }

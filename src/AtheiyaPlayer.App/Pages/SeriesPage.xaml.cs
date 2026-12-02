@@ -21,7 +21,8 @@ public sealed partial class SeriesPage : Page
     readonly WrapPanel metaPanel = new() { HorizontalSpacing = 12, VerticalSpacing = 8 };
     readonly WrapPanel seasonPanel = new() { HorizontalSpacing = 8, VerticalSpacing = 8 };
     readonly TextBlock playLabel = new() { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
-    readonly Button playButton, playedButton, favoriteButton;
+    readonly Button playButton, playedButton, favoriteButton, watchlistButton;
+    readonly Action refreshWatchlist;
     readonly Dictionary<int, Button> seasonButtons = [];
     string seriesId = "";
     Episode? playTarget;
@@ -47,6 +48,8 @@ public sealed partial class SeriesPage : Page
         actions.Children.Add(playButton);
         actions.Children.Add(playedButton);
         actions.Children.Add(favoriteButton);
+        (watchlistButton, refreshWatchlist) = Controls.WatchlistButton.Create(() => seriesId);
+        actions.Children.Add(watchlistButton);
         ActionsHost.Content = actions;
         SeasonsHost.Content = seasonPanel;
     }
@@ -140,6 +143,7 @@ public sealed partial class SeriesPage : Page
         OverviewText.Visibility = string.IsNullOrEmpty(series.Overview) ? Visibility.Collapsed : Visibility.Visible;
         SetPlayed(series.Played);
         SetFavorite(series.IsFavorite);
+        refreshWatchlist();
         SetPlayTarget(next);
 
         seasonPanel.Children.Clear();

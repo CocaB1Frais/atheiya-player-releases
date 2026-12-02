@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="AtheiyaPlayer_App.Pages.DicePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:AtheiyaPlayer_App.Controls"
+    FontFamily="{StaticResource AppFont}">
+
+    <Grid Margin="0,92,0,0">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="22" MaxWidth="760" Margin="32,40,32,60" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock x:Name="Dice" Text="🎲" FontSize="72" HorizontalAlignment="Center" />
+                <TextBlock x:Name="HeadlineText" FontSize="34" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource TextPrimary}" />
+                <TextBlock x:Name="HelpText" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" />
+
+                <StackPanel Spacing="10">
+                    <TextBlock x:Name="CategoriesLabel" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" />
+                    <controls:WrapPanel x:Name="LibraryChips" HorizontalSpacing="10" VerticalSpacing="10" HorizontalAlignment="Center" />
+                    <ProgressRing x:Name="Busy" IsActive="True" Width="28" Height="28" HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <controls:WrapPanel x:Name="FilterChips" HorizontalSpacing="10" VerticalSpacing="10" HorizontalAlignment="Center" />
+
+                <Button x:Name="RollButton" Style="{StaticResource PillButton}" HorizontalAlignment="Center" MinWidth="260" Padding="28,16" Margin="0,10,0,0" Click="Roll_Click" />
+                <TextBlock x:Name="MessageText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ErrorBrush}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <controls:CaseOpening x:Name="Draw" />
+    </Grid>
+</Page>

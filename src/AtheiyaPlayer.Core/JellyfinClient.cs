@@ -351,6 +351,7 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
             ("filters", filters.Length > 0 ? filters : null),
             ("genres", q.Genre), ("nameStartsWith", q.NameStartsWith),
             ("includeItemTypes", q.Types is { Count: > 0 } ? string.Join(",", q.Types) : null),
+            ("ids", q.Ids is { Count: > 0 } ? string.Join(",", q.Ids) : null),
             ("startIndex", q.StartIndex.ToString()), ("limit", q.Limit.ToString()),
         ]);
         using var d = await SendAsync(HttpMethod.Get, "/Items?" + query, null, false, ct);
@@ -370,6 +371,40 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
             ParentId: library.IsFavorites ? null : library.Id, SortBy: "Random", OnlyUnplayed: onlyUnplayed, OnlyFavorites: library.IsFavorites || onlyFavorites,
             Types: library.ItemTypes, Limit: count), ct);
         return page.Items;
+    }
+
+    /// <summary>
+    /// A draw across several libraries (none = everything: films and shows of the whole server). The winner is first: a library is
+    /// chosen with the weight of its size, so every title has the same chance, then the first title the server drew in it.
+    /// <paramref name="pick"/> turns the total number of titles into the chosen position (the default is random).
+    /// </summary>
+    public async Task<IReadOnlyList<MediaItem>> GetRandomPoolAsync(IReadOnlyList<Library> libraries, bool onlyUnplayed, bool onlyFavorites, int count, CancellationToken ct,
+        Func<long, long>? pick = null)
+    {
+        if (libraries.Count == 0)
+            return (await GetItemsAsync(new ItemQuery(SortBy: "Random", OnlyUnplayed: onlyUnplayed, OnlyFavorites: onlyFavorites, Types: ["Movie", "Series"], Limit: count), ct)).Items;
+        if (libraries.Count == 1) return await GetRandomPoolAsync(libraries[0], onlyUnplayed, onlyFavorites, count, ct);
+
+        var pages = new List<ItemPage>();
+        foreach (var library in libraries)
+            pages.Add(await GetItemsAsync(new ItemQuery(
+                ParentId: library.IsFavorites ? null : library.Id, SortBy: "Random", OnlyUnplayed: onlyUnplayed, OnlyFavorites: library.IsFavorites || onlyFavorites,
+                Types: library.ItemTypes, Limit: count), ct));
+        pages = pages.Where(p => p.Items.Count > 0).ToList();
+        if (pages.Count == 0) return [];
+
+        var total = pages.Sum(p => (long)Math.Max(p.Total, p.Items.Count));
+        var at = Math.Clamp((pick ?? (t => Random.Shared.NextInt64(t)))(total), 0, total - 1);
+        var winnerPage = pages[^1];
+        foreach (var page in pages)
+        {
+            var size = Math.Max(page.Total, page.Items.Count);
+            if (at < size) { winnerPage = page; break; }
+            at -= size;
+        }
+        var winner = winnerPage.Items[0];
+        var others = pages.SelectMany(p => p.Items).Where(i => i.Id != winner.Id).DistinctBy(i => i.Id).OrderBy(_ => Random.Shared.Next()).Take(count - 1);
+        return [winner, .. others];
     }
 
     // ----- Seerr, through the Jellyfin Enhanced plugin (the answers are Seerr's own) -----
