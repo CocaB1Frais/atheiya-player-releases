@@ -26,6 +26,7 @@ public sealed partial class SearchPage : Page
     {
         InitializeComponent();
         PosterGrid.ItemsSource = items;
+        Appearance.SizePosters(PosterLayout);
         TitleText.Text = Fr.Search;
         SearchBox.PlaceholderText = Fr.SearchPlaceholder;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(SearchBox, Fr.Search);
@@ -94,8 +95,8 @@ public sealed partial class SearchPage : Page
     {
         try
         {
-            var path = await AppServices.Images.GetPathAsync(AppServices.Client.ImageUrl(card.Id, ImageKind.Primary, 330), leaving.Token);
-            if (path is not null && !leaving.IsCancellationRequested) card.Image = CardVm.Load(path, 330);
+            var path = await AppServices.Images.GetPathAsync(AppServices.Client.ImageUrl(card.Id, ImageKind.Primary, Appearance.PosterPixels), leaving.Token);
+            if (path is not null && !leaving.IsCancellationRequested) card.Image = CardVm.Load(path, Appearance.PosterPixels);
         }
         catch (OperationCanceledException) { /* left the page */ }
     }

@@ -13,7 +13,7 @@
 
         <!-- A short message that stays visible even while the controls are hidden -->
         <Border x:Name="NoticeBox" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,96,0,0"
-                Padding="18,10" CornerRadius="20" Background="#E6181C36" BorderBrush="#33FFFFFF" BorderThickness="1">
+                Padding="18,10" CornerRadius="20" Background="{StaticResource GlassDenseBrush}" BorderBrush="#33FFFFFF" BorderThickness="1">
             <TextBlock x:Name="NoticeText" Foreground="White" FontSize="14" />
         </Border>
 
@@ -70,11 +70,11 @@
                             <Slider x:Name="VolumeSlider" Width="110" Minimum="0" Maximum="100" Value="100" ValueChanged="Volume_ValueChanged" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="22" VerticalAlignment="Center">
-                            <Button x:Name="SkipBackButton" Style="{StaticResource NavItemButton}" Foreground="White" Click="SkipBack_Click" Content="−10" />
+                            <Button x:Name="SkipBackButton" Style="{StaticResource NavItemButton}" Foreground="White" Click="SkipBack_Click" />
                             <Button x:Name="PlayPauseButton" Style="{StaticResource PillButton}" Width="52" Height="52" Padding="0" CornerRadius="26" HorizontalAlignment="Center" Click="PlayPause_Click">
                                 <FontIcon x:Name="PlayPauseIcon" Glyph="&#xE769;" FontSize="22" />
                             </Button>
-                            <Button x:Name="SkipForwardButton" Style="{StaticResource NavItemButton}" Foreground="White" Click="SkipForward_Click" Content="+10" />
+                            <Button x:Name="SkipForwardButton" Style="{StaticResource NavItemButton}" Foreground="White" Click="SkipForward_Click" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Button x:Name="SettingsButton" Style="{StaticResource NavItemButton}" Foreground="White" Padding="12,8">
@@ -87,6 +87,18 @@
                     </Grid>
                 </StackPanel>
             </Grid>
+        </Grid>
+
+        <!-- End of an episode: the next one starts by itself unless stopped. Covers the controls, which have nothing left to control. -->
+        <Grid x:Name="NextBox" Visibility="Collapsed" Background="#CC000000">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="720">
+                <TextBlock x:Name="NextCountText" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource TextSecondary}" />
+                <TextBlock x:Name="NextTitleText" FontSize="30" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Foreground="White" />
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,12,0,0">
+                    <Button x:Name="NextPlayButton" Style="{StaticResource PillButton}" MinWidth="180" Click="NextPlay_Click" />
+                    <Button x:Name="NextStopButton" Style="{StaticResource GhostPillButton}" MinWidth="140" Click="Back_Click" />
+                </StackPanel>
+            </StackPanel>
         </Grid>
     </Grid>
 </Page>

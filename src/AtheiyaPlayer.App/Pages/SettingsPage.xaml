@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="AtheiyaPlayer_App.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="{StaticResource AppFont}" SizeChanged="Page_SizeChanged">
+
+    <ScrollViewer Margin="0,92,0,0" VerticalScrollBarVisibility="Auto">
+        <!-- The sections are built in code: every line is a label, a sentence and a control. -->
+        <StackPanel x:Name="Sections" Margin="56,0,56,56" Spacing="14" HorizontalAlignment="Left">
+            <TextBlock x:Name="TitleText" FontSize="38" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

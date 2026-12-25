@@ -59,6 +59,11 @@ public sealed partial class LibraryPage : Page
         }
         library = requested;
         shownLibraryId = requested.Id;
+        Appearance.SizePosters(PosterLayout); // here, not in the constructor: this page is kept, the size may have changed since
+        // The kept page may come from another library: its filters do not follow (the sort does).
+        (genre, letter, onlyUnplayed, onlyFavorites) = (null, null, false, false);
+        foreach (var chip in new[] { GenreButton, UnplayedButton, FavoritesButton }) Highlight(chip, false);
+        foreach (var (l, b) in letters) Highlight(b, l == "#");
         isFavorites = library.IsFavorites;
         isWatchlist = library.IsWatchlist;
         TitleText.Text = library.Name;
@@ -156,8 +161,8 @@ public sealed partial class LibraryPage : Page
     {
         try
         {
-            var path = await AppServices.Images.GetPathAsync(AppServices.Client.ImageUrl(card.Id, ImageKind.Primary, 330), leaving.Token);
-            if (path is not null && !leaving.IsCancellationRequested) card.Image = CardVm.Load(path, 330);
+            var path = await AppServices.Images.GetPathAsync(AppServices.Client.ImageUrl(card.Id, ImageKind.Primary, Appearance.PosterPixels), leaving.Token);
+            if (path is not null && !leaving.IsCancellationRequested) card.Image = CardVm.Load(path, Appearance.PosterPixels);
         }
         catch (OperationCanceledException) { /* left the page */ }
     }

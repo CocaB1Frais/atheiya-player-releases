@@ -13,7 +13,7 @@ namespace AtheiyaPlayer_App;
 /// <summary>The signed-in frame: pill navigation on top (Accueil, Bibliothèques, Demandes, Téléchargements), the current page below.</summary>
 public sealed partial class ShellPage : Page
 {
-    enum Section { Home, Libraries, Favorites, Watchlist, Random, Downloads }
+    enum Section { Home, Libraries, Favorites, Watchlist, Random, Downloads, Settings }
 
     readonly Dictionary<Section, Button> buttons = [];
     readonly Flyout librariesFlyout = new();
@@ -25,13 +25,8 @@ public sealed partial class ShellPage : Page
     {
         InitializeComponent();
         SignOutItem.Text = Fr.SignOut;
-        AnimationsItem.Text = Fr.AnimationsLabel;
-        AnimationsItem.IsChecked = Animations.Enabled;
-        DesktopMenuItem.Text = Fr.DesktopMenuLabel;
-        DesktopMenuItem.IsChecked = DesktopMenu.Enabled;
+        SettingsItem.Text = Fr.Settings;
         DesktopMenu.Refresh();
-        BuildLanguageMenu(AudioLanguageMenu, Fr.AudioLanguageLabel, withNone: false, () => Preferences.AudioLanguage, Preferences.SaveAudioLanguage);
-        BuildLanguageMenu(SubtitleLanguageMenu, Fr.SubtitleLanguageLabel, withNone: true, () => Preferences.SubtitleLanguage, Preferences.SaveSubtitleLanguage);
         VersionItem.Text = string.Format(Fr.VersionLabel, Updater.Version);
         if (!offline) _ = RefreshUpdateAsync(); // at launch, silently
         else SearchButton.Visibility = Visibility.Collapsed;
@@ -78,6 +73,25 @@ public sealed partial class ShellPage : Page
         librariesFlyout.FlyoutPresenterStyle = (Style)Application.Current.Resources["GlassFlyoutPresenter"];
         libraries!.Flyout = librariesFlyout;
 
+        _ = OpenStartPageAsync();
+    }
+
+    /// <summary>The page chosen in the settings; home when its library is gone or the server does not answer.</summary>
+    async Task OpenStartPageAsync()
+    {
+        switch (Preferences.StartPage)
+        {
+            case "favorites": ShowPage(Section.Favorites, typeof(LibraryPage), Navigation.FavoritesLibrary); return;
+            case "watchlist": ShowPage(Section.Watchlist, typeof(LibraryPage), Navigation.WatchlistLibrary); return;
+            case "random": ShowPage(Section.Random, typeof(DicePage), null); return;
+            case { Length: > 0 } id:
+                Library? library = null;
+                await Navigation.RunAsync(async () => library = (await AppServices.GetLibrariesAsync(CancellationToken.None)).FirstOrDefault(l => l.Id == id), _ => { });
+                if (ContentFrame.Content is not null) return; // the user already went somewhere
+                if (library is null) break;
+                ShowLibrary(library);
+                return;
+        }
         ShowPage(Section.Home, typeof(HomePage), Fr.NavHome);
     }
 
@@ -88,10 +102,10 @@ public sealed partial class ShellPage : Page
 
     Button Add(Section section, string label, Action? onClick)
     {
-        var pill = new Border { CornerRadius = new CornerRadius(18), Background = new SolidColorBrush(Microsoft.UI.Colors.White), Opacity = 0 };
+        var pill = new Border { CornerRadius = new CornerRadius(18), Background = Appearance.AccentBrush, Opacity = 0 };
         var margin = new Thickness(16, 8, 16, 8);
         var light = new TextBlock { Text = label, Margin = margin, FontWeight = Microsoft.UI.Text.FontWeights.Medium, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 166, 168, 187)) };
-        var dark = new TextBlock { Text = label, Margin = margin, FontWeight = Microsoft.UI.Text.FontWeights.Medium, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 17, 17, 17)), Opacity = 0 };
+        var dark = new TextBlock { Text = label, Margin = margin, FontWeight = Microsoft.UI.Text.FontWeights.Medium, Foreground = Appearance.OnAccentBrush, Opacity = 0 };
         var button = new Button { Style = (Style)Application.Current.Resources["NavItemButton"], Padding = new Thickness(0), Content = new Grid { Children = { pill, light, dark } } };
         AutomationProperties.SetName(button, label.TrimEnd(' ', '▾'));
         tabLayers[section] = (pill, light, dark);
@@ -147,7 +161,7 @@ public sealed partial class ShellPage : Page
         toastTimer.Start();
     }
 
-    void Animations_Click(object sender, RoutedEventArgs e) => Animations.SetEnabled(AnimationsItem.IsChecked);
+    void Settings_Click(object sender, RoutedEventArgs e) => ShowPage(Section.Settings, typeof(SettingsPage), null); // no tab of its own: none is lit
 
     bool installing;
 
@@ -186,24 +200,6 @@ public sealed partial class ShellPage : Page
         while (ContentFrame.SourcePageType == typeof(PlayerPage)) await Task.Delay(1000);
         Updater.ApplyAndRestart(); // the app closes here
     }
-
-    /// <summary>A submenu of radio items: automatic, the languages, and for subtitles "Aucun". The choice is saved on click.</summary>
-    static void BuildLanguageMenu(MenuFlyoutSubItem menu, string title, bool withNone, Func<string> current, Action<string> save)
-    {
-        menu.Text = title;
-        var group = Guid.NewGuid().ToString("N");
-        var choices = new List<(string Key, string Label)> { ("", Fr.LangAuto) };
-        if (withNone) choices.Add((Languages.None, Fr.NoSubtitles));
-        choices.AddRange([("fr", Fr.LangFrench), ("en", Fr.LangEnglish), ("ja", Fr.LangJapanese)]);
-        foreach (var (key, label) in choices)
-        {
-            var item = new RadioMenuFlyoutItem { Text = label, GroupName = group, IsChecked = key == current() };
-            item.Click += (_, _) => save(key);
-            menu.Items.Add(item);
-        }
-    }
-
-    void DesktopMenu_Click(object sender, RoutedEventArgs e) => DesktopMenu.SetEnabled(DesktopMenuItem.IsChecked);
 
     void SignOut_Click(object sender, RoutedEventArgs e) => Navigation.SignOutRequested?.Invoke();
 }

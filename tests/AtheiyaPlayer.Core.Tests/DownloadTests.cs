@@ -129,7 +129,7 @@ public class DownloadTests : IDisposable
             [new Track(3, "Français", false, "French", "fre")],
             DownloadState.Paused, 700_000, 2_000_000, null, true);
 
-        index.Save([entry, entry with { ItemId = "i2", State = DownloadState.Done, FileName = "i2.mkv" }]);
+        index.Save([entry, entry with { ItemId = "i2", State = DownloadState.Done, FileName = "i2.mkv", Folder = @"D:\Films" }]);
         var loaded = new DownloadIndex(Path.Combine(folder, "downloads.json")).Load();
 
         Assert.Equal(["i1", "i2"], loaded.Select(e => e.ItemId));
@@ -139,6 +139,7 @@ public class DownloadTests : IDisposable
         Assert.True(first.Audio[0].IsDefault);
         Assert.Equal("Français", first.Subtitles.Single().Label);
         Assert.Equal("i2.mkv", loaded[1].FileName);
+        Assert.Equal((null, @"D:\Films"), (first.Folder, loaded[1].Folder)); // null: the app's own folder, as in lists saved before 1.7
         Assert.Equal(35.0, first.Percent);
     }
 

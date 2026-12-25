@@ -10,10 +10,7 @@
 
     <Grid>
         <Frame x:Name="RootFrame" />
-        <TitleBar x:Name="AppTitleBar" Title="Atheiya Player" VerticalAlignment="Top">
-            <TitleBar.IconSource>
-                <ImageIconSource ImageSource="Assets/AppIcon.ico" />
-            </TitleBar.IconSource>
-        </TitleBar>
+        <!-- Empty on purpose: it only drags the window. The taskbar keeps the name and icon (Window.Title, AppWindow.SetIcon). -->
+        <TitleBar x:Name="AppTitleBar" VerticalAlignment="Top" />
     </Grid>
 </Window>

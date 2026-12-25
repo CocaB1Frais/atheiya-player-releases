@@ -30,10 +30,10 @@
                     </StackPanel>
                 </Button>
                 <Button x:Name="SearchButton" Width="40" Height="40" Padding="0" CornerRadius="20"
-                        Style="{StaticResource GhostPillButton}" Click="Search_Click">
+                        Style="{StaticResource GhostPillButton}" Background="{StaticResource GlassBrush}" Click="Search_Click">
                     <FontIcon Glyph="&#xE721;" FontSize="17" />
                 </Button>
-                <Button x:Name="AvatarButton" Width="40" Height="40" Padding="0" CornerRadius="20"
+                <Button x:Name="AvatarButton" Width="40" Height="40" Padding="0" CornerRadius="20" Background="{StaticResource GlassBrush}"
                         Style="{StaticResource GhostPillButton}">
                     <FontIcon Glyph="&#xE77B;" FontSize="18" />
                     <Button.Flyout>
@@ -45,10 +45,11 @@
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
-                            <ToggleMenuFlyoutItem x:Name="AnimationsItem" Click="Animations_Click" />
-                            <ToggleMenuFlyoutItem x:Name="DesktopMenuItem" Click="DesktopMenu_Click" />
-                            <MenuFlyoutSubItem x:Name="AudioLanguageMenu" />
-                            <MenuFlyoutSubItem x:Name="SubtitleLanguageMenu" />
+                            <MenuFlyoutItem x:Name="SettingsItem" Click="Settings_Click">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE713;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
                             <MenuFlyoutItem x:Name="SignOutItem" Click="SignOut_Click">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE7E8;" />
@@ -62,7 +63,7 @@
 
         <!-- A short message (favorite added, download started) -->
         <Border x:Name="ToastBox" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,36" Padding="22,12"
-                CornerRadius="22" Background="#F2181C36" BorderBrush="#33FFFFFF" BorderThickness="1" IsHitTestVisible="False">
+                CornerRadius="22" Background="{StaticResource GlassDenseBrush}" BorderBrush="#33FFFFFF" BorderThickness="1" IsHitTestVisible="False">
             <TextBlock x:Name="ToastText" FontSize="14" FontWeight="SemiBold" Foreground="White" />
         </Border>
     </Grid>

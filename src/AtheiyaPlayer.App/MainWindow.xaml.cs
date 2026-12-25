@@ -13,10 +13,18 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        Appearance.Apply(); // before anything is drawn
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon("Assets/AppIcon.ico");
+        // Narrower, the tabs push the search and account buttons out of the window. The presenter counts in screen pixels.
+        RootFrame.Loaded += (_, _) =>
+        {
+            if (AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter window) return;
+            var scale = RootFrame.XamlRoot.RasterizationScale;
+            (window.PreferredMinimumWidth, window.PreferredMinimumHeight) = ((int)(960 * scale), (int)(560 * scale));
+        };
         FrameMeter.StartIfRequested();
         Navigation.Window = this;
         Navigation.SessionExpired = SignOutAndShowLogin;

@@ -10,12 +10,19 @@ namespace AtheiyaPlayer_App.Services;
 /// </summary>
 static class DownloadManager
 {
+    /// <summary>The app's own folder: the list and the pictures, and the videos unless the user chose another place for them.</summary>
     public static readonly string Folder = Path.Combine(AppServices.DataDir, "Downloads");
+
+    static string VideoFolder(DownloadEntry e) => e.Folder ?? Folder;
+
+    /// <summary>The disk holding this video is not there (a USB drive unplugged): it is not lost, only out of reach.</summary>
+    public static bool IsAway(DownloadEntry e) => e.Folder is { } f && !Directory.Exists(f);
 
     static readonly DownloadIndex index = new(Path.Combine(Folder, "downloads.json"));
     static List<DownloadEntry> entries = [];
     static CancellationTokenSource? running;
-    static string? runningId, removeAfter;
+    static string? runningId;
+    static DownloadEntry? removeAfter;
 
     /// <summary>Something changed (a state, a progress): pages refresh what they show.</summary>
     public static event Action? Changed;
@@ -29,21 +36,21 @@ static class DownloadManager
     /// <summary>What the downloads take on the disk, finished or not.</summary>
     public static long UsedBytes => entries.Sum(e => e.State == DownloadState.Done ? e.TotalBytes : e.ReceivedBytes);
 
-    public static string? FilePathOf(DownloadEntry e) => e.State == DownloadState.Done && e.FileName is { } name ? Path.Combine(Folder, Path.GetFileName(name)) : null;
+    public static string? FilePathOf(DownloadEntry e) => e.State == DownloadState.Done && e.FileName is { } name ? Path.Combine(VideoFolder(e), Path.GetFileName(name)) : null;
 
     public static string? PosterPathOf(DownloadEntry e) => e.HasPoster ? Path.Combine(Folder, e.ItemId + ".jpg") : null;
 
     /// <summary>Reads the list, drops what vanished from the disk, and restarts what was waiting or running when the app closed.</summary>
     public static void Initialize(bool resume = true)
     {
-        entries = index.Load().Where(e => e.State != DownloadState.Done || (FilePathOf(e) is { } p && File.Exists(p))).Select(Fresh).ToList();
+        entries = index.Load().Where(e => e.State != DownloadState.Done || IsAway(e) || (FilePathOf(e) is { } p && File.Exists(p))).Select(Fresh).ToList();
         if (resume) Pump();
     }
 
     static DownloadEntry Fresh(DownloadEntry e)
     {
         if (e.State == DownloadState.Done) return e;
-        var part = Path.Combine(Folder, e.ItemId + ".part");
+        var part = Path.Combine(VideoFolder(e), e.ItemId + ".part");
         var saved = File.Exists(part) ? new FileInfo(part).Length : 0;
         // What was running when the app closed carries on; what the user paused stays paused.
         return e with { ReceivedBytes = saved, State = e.State == DownloadState.Paused ? DownloadState.Paused : DownloadState.Queued };
@@ -54,7 +61,7 @@ static class DownloadManager
     {
         // The id becomes a file name: only what Jellyfin really uses (letters, digits, dashes).
         if (Find(d.Id) is not null || d.MediaSourceId.Length == 0 || d.Id.Length == 0 || !d.Id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')) return false;
-        entries.Add(DownloadEntry.For(d)); // before the poster is fetched: a second tap on the button must not add it twice
+        entries.Add(DownloadEntry.For(d) with { Folder = Preferences.DownloadFolder is { Length: > 0 } chosen ? chosen : null }); // before the poster is fetched: a second tap on the button must not add it twice
         Save();
         Changed?.Invoke();
         try
@@ -92,10 +99,11 @@ static class DownloadManager
     /// <summary>Stops it if it is running and deletes the video, the half-saved bytes and the picture.</summary>
     public static void Remove(string itemId)
     {
+        if (Find(itemId) is not { } entry) return;
         entries = entries.Where(e => e.ItemId != itemId).ToList();
         Save();
-        if (runningId == itemId) { removeAfter = itemId; running?.Cancel(); } // the file is still open: deleted once the download has let go
-        else DeleteFiles(itemId);
+        if (runningId == itemId) { removeAfter = entry; running?.Cancel(); } // the file is still open: deleted once the download has let go
+        else DeleteFiles(entry);
         Changed?.Invoke();
         Pump();
     }
@@ -122,10 +130,13 @@ static class DownloadManager
         catch (IOException) { /* the files stay; the list is rebuilt from what Update knows until the next save */ }
     }
 
-    static void DeleteFiles(string itemId)
+    static void DeleteFiles(DownloadEntry entry)
     {
-        try { foreach (var file in Directory.GetFiles(Folder, itemId + ".*")) File.Delete(file); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* in use: harmless, the next remove tries again */ }
+        foreach (var folder in new[] { VideoFolder(entry), Folder }.Distinct())
+        {
+            try { foreach (var file in Directory.GetFiles(folder, entry.ItemId + ".*")) File.Delete(file); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* in use, or the disk is away: harmless */ }
+        }
     }
 
     /// <summary>Starts the next waiting download when none is running.</summary>
@@ -144,7 +155,7 @@ static class DownloadManager
         var progress = new Progress<DownloadProgress>(p => Update(id, e => e.State == DownloadState.Queued ? e with { ReceivedBytes = p.Received, TotalBytes = p.Total } : e));
         try
         {
-            var path = await AppServices.Client.DownloadOriginalAsync(id, entry.MediaSourceId, Folder, id, progress, running.Token);
+            var path = await AppServices.Client.DownloadOriginalAsync(id, entry.MediaSourceId, VideoFolder(entry), id, progress, running.Token);
             var size = new FileInfo(path).Length;
             Update(id, e => e with { State = DownloadState.Done, FileName = Path.GetFileName(path), ReceivedBytes = size, TotalBytes = size });
         }
@@ -159,10 +170,10 @@ static class DownloadManager
             running?.Dispose();
             running = null;
             runningId = null;
-            if (removeAfter == id) { removeAfter = null; DeleteFiles(id); }
+            if (removeAfter?.ItemId == id) { removeAfter = null; DeleteFiles(entry); }
             else if (Find(id) is { State: not DownloadState.Done })
             {
-                var part = Path.Combine(Folder, id + ".part");
+                var part = Path.Combine(VideoFolder(entry), id + ".part");
                 if (File.Exists(part)) Update(id, x => x with { ReceivedBytes = new FileInfo(part).Length });
             }
             Save();

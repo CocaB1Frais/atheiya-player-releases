@@ -3,6 +3,7 @@
     x:Class="AtheiyaPlayer_App.Pages.RequestsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:theme="using:AtheiyaPlayer_App.Theme"
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     xmlns:vm="using:AtheiyaPlayer_App.ViewModels"
     FontFamily="{StaticResource AppFont}" Loaded="Page_Loaded">
@@ -16,7 +17,7 @@
                     <StackPanel Width="176" Spacing="8">
                         <Grid Width="176" Height="264" CornerRadius="16">
                             <Rectangle Fill="{x:Bind Placeholder}" />
-                            <Image Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />
+                            <Image theme:Pictures.FadeIn="True" Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />
                             <TextBlock Text="{x:Bind Title}" Visibility="{x:Bind NoImageVisibility, Mode=OneWay}" Margin="14" TextWrapping="Wrap"
                                        FontSize="16" FontWeight="SemiBold" VerticalAlignment="Bottom" Foreground="White" />
                             <Border Visibility="{x:Bind BadgeVisibility, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"

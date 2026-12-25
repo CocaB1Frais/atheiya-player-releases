@@ -18,7 +18,7 @@ public sealed record ItemDetail(
     string? OfficialRating = null, IReadOnlyList<string>? Genres = null, IReadOnlyList<string>? Tags = null,
     IReadOnlyList<string>? Studios = null, IReadOnlyList<Person>? People = null, IReadOnlyList<ExternalLink>? Links = null,
     bool IsFavorite = false, bool Played = false, int? ChildCount = null, long? RuntimeTicks = null,
-    string? Kind = null, string? SeriesName = null, int? SeasonNumber = null, int? EpisodeNumber = null)
+    string? Kind = null, string? SeriesName = null, int? SeasonNumber = null, int? EpisodeNumber = null, string? SeriesId = null)
 {
     public bool IsEpisode => Kind == "Episode";
 

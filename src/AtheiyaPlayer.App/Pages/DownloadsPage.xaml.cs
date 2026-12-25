@@ -73,7 +73,7 @@ public sealed partial class DownloadsPage : Page
         readonly TextBlock title = new() { FontSize = 17, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Res<Brush>("TextPrimary") };
         readonly TextBlock subtitle = new() { FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Res<Brush>("TextSecondary") };
         readonly TextBlock status = new() { FontSize = 13, Foreground = Res<Brush>("TextSecondary") };
-        readonly ProgressBar bar = new() { Height = 4, CornerRadius = new CornerRadius(2), Minimum = 0, Maximum = 100, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x26, 255, 255, 255)) };
+        readonly ProgressBar bar = new() { Height = 4, CornerRadius = new CornerRadius(2), Minimum = 0, Maximum = 100, Foreground = Appearance.AccentBrush, Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x26, 255, 255, 255)) };
         readonly Button main, toggle, remove;
         readonly FontIcon toggleIcon = new() { FontSize = 16 };
         bool posterLoaded;
@@ -131,6 +131,7 @@ public sealed partial class DownloadsPage : Page
             if (e.State is DownloadState.Paused or DownloadState.Failed) { DownloadManager.Resume(id); return; }
             if (e.State != DownloadState.Done) return;
             if (DownloadManager.PlayerArgsFor(e) is { } args) Navigation.Open(typeof(PlayerPage), args);
+            else if (DownloadManager.IsAway(e)) Navigation.Toast(Fr.DownloadDiskAway);
             else DownloadManager.Remove(id); // the file was deleted from the disk: the row has nothing left to play
         }
 

@@ -3,6 +3,7 @@
     x:Class="AtheiyaPlayer_App.Pages.DetailPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:theme="using:AtheiyaPlayer_App.Theme"
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     xmlns:vm="using:AtheiyaPlayer_App.ViewModels"
     FontFamily="{StaticResource AppFont}">
@@ -14,7 +15,7 @@
                     <Rectangle Fill="{x:Bind Placeholder}" />
                     <TextBlock Text="{x:Bind Initials}" Visibility="{x:Bind NoImageVisibility, Mode=OneWay}" HorizontalAlignment="Center"
                                VerticalAlignment="Center" FontSize="22" FontWeight="SemiBold" Foreground="White" />
-                    <Image Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />
+                    <Image theme:Pictures.FadeIn="True" Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />
                 </Grid>
                 <TextBlock Text="{x:Bind Name}" FontSize="13" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{x:Bind Role}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
@@ -26,7 +27,7 @@
                 <StackPanel Width="150" Spacing="6">
                     <Grid Width="150" Height="225" CornerRadius="14">
                         <Rectangle Fill="{x:Bind Placeholder}" />
-                        <Image Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />
+                        <Image theme:Pictures.FadeIn="True" Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />
                         <TextBlock Text="{x:Bind Title}" Visibility="{x:Bind NoImageVisibility, Mode=OneWay}" Margin="12" TextWrapping="Wrap"
                                    FontSize="14" FontWeight="SemiBold" VerticalAlignment="Bottom" Foreground="White" />
                     </Grid>
@@ -66,18 +67,14 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
+        <!-- The colour of the poster, faded in once the picture is there (Appearance.TintAsync) -->
+        <Rectangle x:Name="TintBack" Visibility="Collapsed" IsHitTestVisible="False" />
         <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
             <Grid>
                 <Rectangle x:Name="BackdropPlaceholder" Height="440" VerticalAlignment="Top" />
-                <Image x:Name="BackdropImage" Height="440" VerticalAlignment="Top" Stretch="UniformToFill" />
-                <Rectangle Height="440" VerticalAlignment="Top">
-                    <Rectangle.Fill>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#40000000" Offset="0" />
-                            <GradientStop Color="#FF0A0C17" Offset="0.96" />
-                        </LinearGradientBrush>
-                    </Rectangle.Fill>
-                </Rectangle>
+                <Image theme:Pictures.FadeIn="True" x:Name="BackdropImage" Height="440" VerticalAlignment="Top" Stretch="UniformToFill" />
+                <Rectangle x:Name="PictureShade" Height="440" VerticalAlignment="Top" Fill="{StaticResource PictureFadeBrush}" />
+                <Rectangle x:Name="TintFade" Height="440" VerticalAlignment="Top" Visibility="Collapsed" />
 
                 <StackPanel x:Name="ContentPanel" Margin="56,110,56,56" Spacing="44">
                     <Grid x:Name="TopGrid" ColumnSpacing="40" RowSpacing="22">
@@ -92,7 +89,7 @@
 
                         <Grid x:Name="PosterBox" Width="270" Height="405" CornerRadius="18" VerticalAlignment="Top">
                             <Rectangle x:Name="PosterPlaceholder" />
-                            <Image x:Name="PosterImage" Stretch="UniformToFill" />
+                            <Image theme:Pictures.FadeIn="True" x:Name="PosterImage" Stretch="UniformToFill" />
                         </Grid>
 
                         <StackPanel x:Name="InfoPanel" Grid.Column="1" Spacing="12" Padding="0,24,0,0">

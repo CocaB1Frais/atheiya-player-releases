@@ -108,6 +108,22 @@ static class Motion
         visual.StartAnimation("Scale", pop);
     }
 
+    /// <summary>
+    /// Shows an element and fades it in from nothing. It must not have Opacity="0" in XAML: on an element drawn for the first time,
+    /// XAML writes its own opacity over the animation and the element stays invisible. Collapsed is how it waits.
+    /// </summary>
+    public static void FadeIn(UIElement element, int milliseconds = 450)
+    {
+        element.Visibility = Visibility.Visible;
+        if (!Animations.Enabled) return;
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(0f, 0f);
+        fade.InsertKeyFrame(1f, 1f, visual.Compositor.CreateCubicBezierEasingFunction(EaseStart, EaseEnd));
+        fade.Duration = TimeSpan.FromMilliseconds(milliseconds);
+        visual.StartAnimation("Opacity", fade);
+    }
+
     /// <summary>Moves a layer's opacity to <paramref name="to"/> (0.2 s), or sets it at once when <paramref name="animate"/> is false or animations are off.</summary>
     public static void FadeTo(UIElement element, float to, bool animate = true)
     {

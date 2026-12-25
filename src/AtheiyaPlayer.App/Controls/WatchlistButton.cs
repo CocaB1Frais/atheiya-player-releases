@@ -26,8 +26,8 @@ static class WatchlistButton
             var on = AppServices.Watchlist.Contains(itemId());
             icon.Glyph = on ? "\uE73E" : "\uE710";
             label.Text = on ? Fr.WatchlistIn : Fr.WatchlistButton;
-            button.Background = on ? new SolidColorBrush(Microsoft.UI.Colors.White) : (Brush)Application.Current.Resources["FieldBrush"];
-            button.Foreground = on ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 17, 17, 17)) : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 232, 234, 245));
+            button.Background = on ? Appearance.AccentBrush : (Brush)Application.Current.Resources["FieldBrush"];
+            button.Foreground = on ? Appearance.OnAccentBrush : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 232, 234, 245));
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label.Text);
         }
 

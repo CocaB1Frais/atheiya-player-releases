@@ -3,6 +3,7 @@
     x:Class="AtheiyaPlayer_App.Controls.LibrariesPanel"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:theme="using:AtheiyaPlayer_App.Theme"
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     xmlns:vm="using:AtheiyaPlayer_App.ViewModels"
     FontFamily="{StaticResource AppFont}">
@@ -13,7 +14,7 @@
                     HorizontalAlignment="Stretch" ToolTipService.ToolTip="{x:Bind Name}">
                 <Grid Height="84" MinWidth="160" CornerRadius="16" Background="{x:Bind Background}">
                     <!-- A random title's backdrop over the gradient, darkened toward the bottom so the name stays readable -->
-                    <Image Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />
+                    <Image theme:Pictures.FadeIn="True" Source="{x:Bind Image, Mode=OneWay}" Stretch="UniformToFill" />
                     <Rectangle>
                         <Rectangle.Fill>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">

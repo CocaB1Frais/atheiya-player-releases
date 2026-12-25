@@ -30,7 +30,7 @@ public sealed class CaseOpening : UserControl
     /// <summary>The user asked for another draw.</summary>
     public event Action? Reroll;
 
-    readonly Grid root = new() { Background = new SolidColorBrush(Color.FromArgb(0xFF, 0x08, 0x0A, 0x14)), IsTabStop = true }; // opaque: the grid behind must not show through the dimmed cards
+    readonly Grid root = new() { Background = Res<Brush>("ScrimBrush"), IsTabStop = true }; // opaque: the grid behind must not show through the dimmed cards
     readonly Grid viewport = new() { Height = CardH + 56, CornerRadius = new CornerRadius(20), HorizontalAlignment = HorizontalAlignment.Center, Opacity = 0 };
     readonly StackPanel strip = new() { Orientation = Orientation.Horizontal, Spacing = Gap, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
     readonly ProgressRing ring = new() { Width = 44, Height = 44, IsActive = true, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -86,11 +86,7 @@ public sealed class CaseOpening : UserControl
     static Rectangle Edge(bool left) => new()
     {
         Width = 200, HorizontalAlignment = left ? HorizontalAlignment.Left : HorizontalAlignment.Right, IsHitTestVisible = false,
-        Fill = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(left ? 0 : 1, 0), EndPoint = new Windows.Foundation.Point(left ? 1 : 0, 0),
-            GradientStops = { new GradientStop { Color = Color.FromArgb(0xFF, 0x08, 0x0A, 0x14), Offset = 0 }, new GradientStop { Color = Color.FromArgb(0, 0x08, 0x0A, 0x14), Offset = 1 } },
-        },
+        Fill = Res<Brush>(left ? "ScrimLeftBrush" : "ScrimRightBrush"),
     };
 
     public void Hide()

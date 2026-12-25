@@ -11,6 +11,48 @@
         <GradientStop Color="#0E1226" Offset="0" />
         <GradientStop Color="#07080F" Offset="1" />
     </LinearGradientBrush>
+    <!-- The brushes below, MidnightBrush and GlassBrush follow the theme and accent of the settings page: Appearance.Apply sets their colours. -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#111111" />
+    <SolidColorBrush x:Key="GlassDenseBrush" Color="#F2181C36" />
+    <SolidColorBrush x:Key="ScrimBrush" Color="#07080F" />
+    <LinearGradientBrush x:Key="ScrimLeftBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#07080F" Offset="0" />
+        <GradientStop Color="#0007080F" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ScrimRightBrush" StartPoint="1,0" EndPoint="0,0">
+        <GradientStop Color="#07080F" Offset="0" />
+        <GradientStop Color="#0007080F" Offset="1" />
+    </LinearGradientBrush>
+    <!-- The shade over a wide picture, ending in the window's colour. -->
+    <LinearGradientBrush x:Key="PictureFadeBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#40000000" Offset="0" />
+        <GradientStop Color="#FF0A0C17" Offset="0.96" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HeroFadeBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#000A0C17" Offset="0.35" />
+        <GradientStop Color="#FF0A0C17" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Windows' own controls take the accent too. -->
+    <StaticResource x:Key="SliderTrackValueFill" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="SliderTrackValueFillPointerOver" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="SliderTrackValueFillPressed" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="SliderThumbBackground" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="SliderThumbBackgroundPressed" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="ProgressBarForeground" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="ProgressRingForegroundThemeBrush" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="ToggleSwitchStrokeOn" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="ToggleSwitchStrokeOnPointerOver" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="ToggleSwitchStrokeOnPressed" ResourceKey="AccentBrush" />
+    <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="OnAccentBrush" />
+    <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="OnAccentBrush" />
+    <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="OnAccentBrush" />
+
     <LinearGradientBrush x:Key="IconBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#FFFFFF" Offset="0" />
         <GradientStop Color="#A9B4FF" Offset="1" />
@@ -96,8 +138,8 @@
 
     <Style x:Key="PillButton" TargetType="Button">
         <Setter Property="Template" Value="{StaticResource PillTemplate}" />
-        <Setter Property="Background" Value="#FFFFFF" />
-        <Setter Property="Foreground" Value="#111111" />
+        <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}" />
         <!-- Half of the button height: a very large radius is drawn as an ellipse by WinUI. -->
         <Setter Property="CornerRadius" Value="26" />
         <Setter Property="Padding" Value="24,15" />
@@ -117,7 +159,7 @@
     </Style>
 
     <Style x:Key="GlassFlyoutPresenter" TargetType="FlyoutPresenter">
-        <Setter Property="Background" Value="#F2181C36" />
+        <Setter Property="Background" Value="{StaticResource GlassDenseBrush}" />
         <Setter Property="BorderBrush" Value="#1FFFFFFF" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="22" />

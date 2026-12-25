@@ -106,7 +106,8 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
             IsFavorite: item.IsFavorite, Played: item.Played,
             ChildCount: e.TryGetProperty("ChildCount", out var cc) && cc.ValueKind == JsonValueKind.Number ? cc.GetInt32() : null,
             RuntimeTicks: ticks,
-            Kind: Str(e, "Type"), SeriesName: Str(e, "SeriesName"), SeasonNumber: Int(e, "ParentIndexNumber"), EpisodeNumber: Int(e, "IndexNumber"));
+            Kind: Str(e, "Type"), SeriesName: Str(e, "SeriesName"), SeasonNumber: Int(e, "ParentIndexNumber"), EpisodeNumber: Int(e, "IndexNumber"),
+            SeriesId: Str(e, "SeriesId"));
     }
 
     public async Task<IReadOnlyList<Season>> GetSeasonsAsync(string seriesId, CancellationToken ct)
@@ -132,6 +133,15 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         var query = QueryString([("userId", s.UserId), ("seriesId", seriesId), ("limit", "1"), ("fields", "Overview"), ("enableImageTypes", "Primary")]);
         using var d = await SendAsync(HttpMethod.Get, "/Shows/NextUp?" + query, null, false, ct);
         return d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadEpisode).FirstOrDefault();
+    }
+
+    /// <summary>The episode right after this one in the series (the next season's first at the end of a season), or null after the last.</summary>
+    public async Task<Episode?> GetEpisodeAfterAsync(string seriesId, string episodeId, CancellationToken ct)
+    {
+        var s = RequireSession();
+        var query = QueryString([("userId", s.UserId), ("startItemId", episodeId), ("limit", "2"), ("isMissing", "false")]);
+        using var d = await SendAsync(HttpMethod.Get, $"/Shows/{Uri.EscapeDataString(seriesId)}/Episodes?{query}", null, false, ct);
+        return d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadEpisode).SkipWhile(e => e.Id != episodeId).Skip(1).FirstOrDefault();
     }
 
     /// <summary>

@@ -24,7 +24,7 @@ public sealed partial class DetailPage : Page
     readonly Button playButton, restartButton, playedButton, favoriteButton, moreButton, downloadButton, watchlistButton;
     readonly Action refreshWatchlist;
     readonly FontIcon downloadIcon = new() { Glyph = "", FontSize = 18 };
-    readonly ProgressRing downloadRing = new() { Width = 32, Height = 32, Minimum = 0, Maximum = 100, Visibility = Visibility.Collapsed, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) };
+    readonly ProgressRing downloadRing = new() { Width = 32, Height = 32, Minimum = 0, Maximum = 100, Visibility = Visibility.Collapsed, Foreground = Appearance.AccentBrush };
     readonly ComboBox qualityBox = new() { MinWidth = 220, CornerRadius = new CornerRadius(14) };
     readonly ComboBox audioBox = new() { MinWidth = 220, CornerRadius = new CornerRadius(14) };
     readonly ComboBox subtitleBox = new() { MinWidth = 220, CornerRadius = new CornerRadius(14) };
@@ -72,7 +72,7 @@ public sealed partial class DetailPage : Page
 
         foreach (var label in new[] { Fr.QualityAuto, StreamQualities.Original.Label, StreamQualities.P1080.Label, StreamQualities.P720.Label, StreamQualities.P480.Label })
             qualityBox.Items.Add(new ComboBoxItem { Content = label });
-        qualityBox.SelectedIndex = 0;
+        qualityBox.SelectedIndex = StreamQualities.All.ToList().FindIndex(q => q.Key == Preferences.Quality) + 1; // 0 = automatic, else the quality set for every video
     }
 
     static Style AppStyle(string key) => (Style)Application.Current.Resources[key];
@@ -276,7 +276,9 @@ public sealed partial class DetailPage : Page
             var backdrop = await AppServices.Images.GetPathAsync(client.ImageUrl(d.Id, ImageKind.Backdrop, 720) ?? client.ImageUrl(d.Id, ImageKind.Primary, 720), leaving.Token);
             if (backdrop is not null && !leaving.IsCancellationRequested) BackdropImage.Source = CardVm.Load(backdrop, 720);
             var poster = await AppServices.Images.GetPathAsync(client.ImageUrl(d.Id, ImageKind.Primary, 405), leaving.Token);
-            if (poster is not null && !leaving.IsCancellationRequested) PosterImage.Source = CardVm.Load(poster, 405);
+            if (poster is null || leaving.IsCancellationRequested) return;
+            PosterImage.Source = CardVm.Load(poster, 405);
+            await Appearance.TintAsync(poster, TintBack, PictureShade, TintFade, leaving.Token);
         }
         catch (OperationCanceledException) { /* left the page */ }
     }
@@ -349,8 +351,8 @@ public sealed partial class DetailPage : Page
         downloadRing.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
         downloadRing.IsIndeterminate = active && (entry!.TotalBytes == 0 || entry.State is DownloadState.Queued && !DownloadManager.IsRunning(d.Id));
         if (!downloadRing.IsIndeterminate) downloadRing.Value = entry?.Percent ?? 0;
-        downloadButton.Background = done ? new SolidColorBrush(Microsoft.UI.Colors.White) : Brush("FieldBrush");
-        downloadButton.Foreground = done ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 17, 17, 17)) : Light;
+        downloadButton.Background = done ? Appearance.AccentBrush : Brush("FieldBrush");
+        downloadButton.Foreground = done ? Appearance.OnAccentBrush : Light;
         var name = done ? Fr.DownloadSeeDone : active ? Fr.DownloadInProgress : Fr.DownloadStart;
         AutomationProperties.SetName(downloadButton, name);
         ToolTipService.SetToolTip(downloadButton, name);
@@ -366,8 +368,8 @@ public sealed partial class DetailPage : Page
     void SetPlayed(bool played)
     {
         isPlayed = played;
-        playedButton.Background = played ? new SolidColorBrush(Microsoft.UI.Colors.White) : Brush("FieldBrush");
-        playedButton.Foreground = played ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 17, 17, 17)) : Light;
+        playedButton.Background = played ? Appearance.AccentBrush : Brush("FieldBrush");
+        playedButton.Foreground = played ? Appearance.OnAccentBrush : Light;
         var name = played ? Fr.MarkUnplayed : Fr.MarkPlayed;
         AutomationProperties.SetName(playedButton, name);
         ToolTipService.SetToolTip(playedButton, name);

@@ -13,10 +13,11 @@ public enum DownloadState { Queued, Paused, Done, Failed }
 /// </summary>
 /// <param name="Subtitle">The line under the title: "2019" for a film, "S1 · É3 · Name" for an episode.</param>
 /// <param name="FileName">The finished file inside the downloads folder; null until it is complete.</param>
+/// <param name="Folder">Where its video is kept, when the user chose another folder than the app's own; null for the app's own.</param>
 public sealed record DownloadEntry(
     string ItemId, string Title, string? Subtitle, string Kind, string? Year, int? RuntimeMinutes, string MediaSourceId, string? Video,
     IReadOnlyList<Track> Audio, IReadOnlyList<Track> Subtitles, DownloadState State = DownloadState.Queued,
-    long ReceivedBytes = 0, long TotalBytes = 0, string? FileName = null, bool HasPoster = false)
+    long ReceivedBytes = 0, long TotalBytes = 0, string? FileName = null, bool HasPoster = false, string? Folder = null)
 {
     public double Percent => TotalBytes > 0 ? Math.Clamp(ReceivedBytes * 100.0 / TotalBytes, 0, 100) : 0;
 
@@ -80,6 +81,7 @@ public sealed class DownloadIndex(string path)
         w.WriteNumber("totalBytes", e.TotalBytes);
         w.WriteString("fileName", e.FileName);
         w.WriteBoolean("hasPoster", e.HasPoster);
+        w.WriteString("folder", e.Folder);
         WriteTracks(w, "audio", e.Audio);
         WriteTracks(w, "subtitles", e.Subtitles);
         w.WriteEndObject();
@@ -108,7 +110,7 @@ public sealed class DownloadIndex(string path)
         Enum.TryParse<DownloadState>(Str(e, "state"), out var state) ? state : DownloadState.Queued,
         e.TryGetProperty("receivedBytes", out var rb) && rb.ValueKind == JsonValueKind.Number ? rb.GetInt64() : 0,
         e.TryGetProperty("totalBytes", out var tb) && tb.ValueKind == JsonValueKind.Number ? tb.GetInt64() : 0,
-        Str(e, "fileName"), e.TryGetProperty("hasPoster", out var hp) && hp.ValueKind == JsonValueKind.True);
+        Str(e, "fileName"), e.TryGetProperty("hasPoster", out var hp) && hp.ValueKind == JsonValueKind.True, Str(e, "folder"));
 
     static IReadOnlyList<Track> ReadTracks(JsonElement e, string name) =>
         e.TryGetProperty(name, out var a) && a.ValueKind == JsonValueKind.Array

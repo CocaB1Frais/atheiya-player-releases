@@ -216,6 +216,8 @@ public sealed partial class SeriesPage : Page
         {
             var path = await AppServices.Images.GetPathAsync(client.ImageUrl(series.Id, ImageKind.Backdrop, 720) ?? client.ImageUrl(series.Id, ImageKind.Primary, 720), leaving.Token);
             if (path is not null && !leaving.IsCancellationRequested) BackdropImage.Source = CardVm.Load(path, 720);
+            var poster = await AppServices.Images.GetPathAsync(client.ImageUrl(series.Id, ImageKind.Primary, 405), leaving.Token);
+            if (poster is not null) await Appearance.TintAsync(poster, TintBack, PictureShade, TintFade, leaving.Token);
         }
         catch (OperationCanceledException) { /* left the page */ }
     }
@@ -227,7 +229,7 @@ public sealed partial class SeriesPage : Page
         ItemDetail? detail = null;
         if (!await Navigation.RunAsync(async () => detail = await AppServices.Client.GetDetailAsync(episode.Id, leaving.Token), text => Show(StatusText, text)) || detail is null) return;
         if (detail.MediaSourceId.Length == 0) { Show(StatusText, Fr.NoPlayableFile); return; }
-        Navigation.Open(typeof(PlayerPage), new PlayerArgs(detail, StreamQualities.Auto(detail.DirectPlayable), Preferences.AudioFor(detail), Preferences.SubtitleFor(detail), episode.ResumePercent ?? 0));
+        Navigation.Open(typeof(PlayerPage), new PlayerArgs(detail, Preferences.QualityFor(detail), Preferences.AudioFor(detail), Preferences.SubtitleFor(detail), episode.ResumePercent ?? 0));
     }
 
     static void Show(TextBlock block, string text)
@@ -239,8 +241,8 @@ public sealed partial class SeriesPage : Page
     void SetPlayed(bool played)
     {
         isPlayed = played;
-        playedButton.Background = played ? new SolidColorBrush(Microsoft.UI.Colors.White) : (Brush)Application.Current.Resources["FieldBrush"];
-        playedButton.Foreground = played ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 17, 17, 17)) : Light;
+        playedButton.Background = played ? Appearance.AccentBrush : (Brush)Application.Current.Resources["FieldBrush"];
+        playedButton.Foreground = played ? Appearance.OnAccentBrush : Light;
         var name = played ? Fr.MarkUnplayed : Fr.MarkPlayed;
         AutomationProperties.SetName(playedButton, name);
         ToolTipService.SetToolTip(playedButton, name);

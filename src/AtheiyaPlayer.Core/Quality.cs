@@ -14,4 +14,8 @@ public static class StreamQualities
 
     /// <summary>The file as it is when the player can read it, else a 1080p conversion.</summary>
     public static StreamQuality Auto(bool directPlayable) => directPlayable ? Original : P1080;
+
+    /// <summary>The quality set for every video: a <see cref="StreamQuality.Key"/>, or anything else (empty) for automatic.</summary>
+    public static StreamQuality For(string preference, bool directPlayable) =>
+        All.FirstOrDefault(q => q.Key == preference) ?? Auto(directPlayable);
 }
