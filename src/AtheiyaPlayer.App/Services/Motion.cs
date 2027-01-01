@@ -124,6 +124,38 @@ static class Motion
         visual.StartAnimation("Opacity", fade);
     }
 
+    /// <summary>A picture that stays on screen for a while drifts closer, slowly enough not to be noticed starting (12 s, 7 %).</summary>
+    public static void Drift(FrameworkElement picture)
+    {
+        if (!Animations.Enabled) return;
+        var visual = ElementCompositionPreview.GetElementVisual(picture);
+        var compositor = visual.Compositor;
+        visual.StartAnimation("CenterPoint", compositor.CreateExpressionAnimation("Vector3(this.Target.Size.X / 2, this.Target.Size.Y / 2, 0)"));
+        var closer = compositor.CreateVector3KeyFrameAnimation();
+        closer.InsertKeyFrame(0f, Vector3.One);
+        closer.InsertKeyFrame(1f, new Vector3(1.07f, 1.07f, 1f), compositor.CreateCubicBezierEasingFunction(new Vector2(0.3f, 0.3f), new Vector2(0.4f, 1f)));
+        closer.Duration = TimeSpan.FromSeconds(12);
+        visual.StartAnimation("Scale", closer);
+    }
+
+    /// <summary>
+    /// Uncovers an element from left to right in <paramref name="seconds"/>, at a steady pace: it shows time passing, so it runs even
+    /// with the animations switched off. <see cref="Uncover"/> shows all of it.
+    /// </summary>
+    public static void Fill(FrameworkElement element, double seconds)
+    {
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        var compositor = visual.Compositor;
+        var clip = compositor.CreateInsetClip(0, 0, (float)element.ActualWidth, 0);
+        visual.Clip = clip;
+        var fill = compositor.CreateScalarKeyFrameAnimation();
+        fill.InsertKeyFrame(1f, 0f, compositor.CreateLinearEasingFunction());
+        fill.Duration = TimeSpan.FromSeconds(seconds);
+        clip.StartAnimation("RightInset", fill);
+    }
+
+    public static void Uncover(UIElement element) => ElementCompositionPreview.GetElementVisual(element).Clip = null;
+
     /// <summary>Moves a layer's opacity to <paramref name="to"/> (0.2 s), or sets it at once when <paramref name="animate"/> is false or animations are off.</summary>
     public static void FadeTo(UIElement element, float to, bool animate = true)
     {
@@ -262,13 +294,13 @@ static class Motion
     static (Button Button, Kind Kind)? ButtonAbove(object source)
     {
         cardStyle ??= (Style)Application.Current.Resources["CardButton"];
-        pillStyles ??= new[] { "PillButton", "GhostPillButton", "ChipButton", "NavItemButton" }.Select(k => (Style)Application.Current.Resources[k]).ToArray();
+        pillStyles ??= new[] { "PillButton", "GhostPillButton", "PlayerIconButton", "ChipButton", "NavItemButton" }.Select(k => (Style)Application.Current.Resources[k]).ToArray();
         for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
         {
             if (node is not Button button) continue;
             if (ReferenceEquals(button.Style, cardStyle)) return (button, Kind.Card);
             var i = Array.FindIndex(pillStyles, style => ReferenceEquals(button.Style, style));
-            if (i >= 0) return (button, i < 2 ? Kind.Pill : Kind.Chip);
+            if (i >= 0) return (button, i < 3 ? Kind.Pill : Kind.Chip);
         }
         return null;
     }

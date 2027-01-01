@@ -3,11 +3,12 @@
     x:Class="AtheiyaPlayer_App.Pages.PlayerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:theme="using:AtheiyaPlayer_App.Theme"
     Background="Black" IsTabStop="True" FontFamily="{StaticResource AppFont}"
     KeyDown="Page_KeyDown" PointerMoved="Page_PointerMoved" Loaded="Page_Loaded">
 
     <!-- The VideoView is created in code and inserted first (a VideoView in XAML crashes the XAML compiler). -->
-    <Grid x:Name="Root" Background="Black">
+    <Grid x:Name="Root" Background="Black" DoubleTapped="Root_DoubleTapped">
         <TextBlock x:Name="ErrorText" Visibility="Collapsed" FontSize="28" FontWeight="SemiBold" Foreground="White"
                    HorizontalAlignment="Center" VerticalAlignment="Center" />
 
@@ -69,18 +70,56 @@
                             <FontIcon Glyph="&#xE767;" FontSize="20" Foreground="White" />
                             <Slider x:Name="VolumeSlider" Width="110" Minimum="0" Maximum="100" Value="100" ValueChanged="Volume_ValueChanged" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="22" VerticalAlignment="Center">
-                            <Button x:Name="SkipBackButton" Style="{StaticResource NavItemButton}" Foreground="White" Click="SkipBack_Click" />
-                            <Button x:Name="PlayPauseButton" Style="{StaticResource PillButton}" Width="52" Height="52" Padding="0" CornerRadius="26" HorizontalAlignment="Center" Click="PlayPause_Click">
-                                <FontIcon x:Name="PlayPauseIcon" Glyph="&#xE769;" FontSize="22" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                            <Button x:Name="PreviousButton" Style="{StaticResource PlayerIconButton}" Visibility="Collapsed" Click="Previous_Click">
+                                <Viewbox Width="26" Height="26">
+                                    <Canvas Width="24" Height="24">
+                                        <Canvas.RenderTransform><ScaleTransform ScaleX="-1" CenterX="12" /></Canvas.RenderTransform>
+                                        <Path Data="M5,6 V18 C5,18.800 5.900,19.200 6.500,18.700 L14.500,12.700 C15,12.300 15,11.700 14.500,11.300 L6.500,5.300 C5.900,4.800 5,5.200 5,6 Z" Fill="White" />
+                                        <Rectangle Canvas.Left="17" Canvas.Top="5" Width="2.4" Height="14" RadiusX="1.2" RadiusY="1.2" Fill="White" />
+                                    </Canvas>
+                                </Viewbox>
                             </Button>
-                            <Button x:Name="SkipForwardButton" Style="{StaticResource NavItemButton}" Foreground="White" Click="SkipForward_Click" />
+                            <Button x:Name="SkipBackButton" Style="{StaticResource PlayerIconButton}" Click="SkipBack_Click">
+                                <Grid Width="38" Height="38">
+                                    <Viewbox>
+                                        <Canvas Width="32" Height="32">
+                                            <Path Data="M16,5.5 A11,11 0 1 1 5.6,12.9" Stroke="White" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                            <Path Data="M19.6,1.6 L15.4,5.5 L19.6,9.4" Stroke="White" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock x:Name="SkipBackNumber" FontSize="11" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,2,0,0" />
+                                </Grid>
+                            </Button>
+                            <Button x:Name="PlayPauseButton" Style="{StaticResource PillButton}" Width="60" Height="60" Padding="0" CornerRadius="30" HorizontalAlignment="Center" Click="PlayPause_Click">
+                                <FontIcon x:Name="PlayPauseIcon" Glyph="&#xE769;" FontSize="24" />
+                            </Button>
+                            <Button x:Name="SkipForwardButton" Style="{StaticResource PlayerIconButton}" Click="SkipForward_Click">
+                                <Grid Width="38" Height="38">
+                                    <Viewbox>
+                                        <Canvas Width="32" Height="32">
+                                            <Canvas.RenderTransform><ScaleTransform ScaleX="-1" CenterX="16" /></Canvas.RenderTransform>
+                                            <Path Data="M16,5.5 A11,11 0 1 1 5.6,12.9" Stroke="White" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                            <Path Data="M19.6,1.6 L15.4,5.5 L19.6,9.4" Stroke="White" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock x:Name="SkipForwardNumber" FontSize="11" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,2,0,0" />
+                                </Grid>
+                            </Button>
+                            <Button x:Name="NextButton" Style="{StaticResource PlayerIconButton}" Visibility="Collapsed" Click="Next_Click">
+                                <Viewbox Width="26" Height="26">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="M5,6 V18 C5,18.800 5.900,19.200 6.500,18.700 L14.500,12.700 C15,12.300 15,11.700 14.500,11.300 L6.500,5.300 C5.900,4.800 5,5.200 5,6 Z" Fill="White" />
+                                        <Rectangle Canvas.Left="17" Canvas.Top="5" Width="2.4" Height="14" RadiusX="1.2" RadiusY="1.2" Fill="White" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Button>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <Button x:Name="SettingsButton" Style="{StaticResource NavItemButton}" Foreground="White" Padding="12,8">
+                            <Button x:Name="SettingsButton" Style="{StaticResource PlayerIconButton}">
                                 <FontIcon Glyph="&#xE713;" FontSize="20" />
                             </Button>
-                            <Button x:Name="FullscreenButton" Style="{StaticResource NavItemButton}" Foreground="White" Padding="12,8" Click="Fullscreen_Click">
+                            <Button x:Name="FullscreenButton" Style="{StaticResource PlayerIconButton}" Click="Fullscreen_Click">
                                 <FontIcon Glyph="&#xE740;" FontSize="20" />
                             </Button>
                         </StackPanel>
@@ -89,15 +128,68 @@
             </Grid>
         </Grid>
 
-        <!-- End of an episode: the next one starts by itself unless stopped. Covers the controls, which have nothing left to control. -->
-        <Grid x:Name="NextBox" Visibility="Collapsed" Background="#CC000000">
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="720">
-                <TextBlock x:Name="NextCountText" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource TextSecondary}" />
-                <TextBlock x:Name="NextTitleText" FontSize="30" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Foreground="White" />
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,12,0,0">
-                    <Button x:Name="NextPlayButton" Style="{StaticResource PillButton}" MinWidth="180" Click="NextPlay_Click" />
-                    <Button x:Name="NextStopButton" Style="{StaticResource GhostPillButton}" MinWidth="140" Click="Back_Click" />
+        <!-- Pointing at the time bar: the moment, with its picture when the server has one -->
+        <Border x:Name="PreviewBox" Visibility="Collapsed" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                CornerRadius="14" Padding="5" Background="{StaticResource GlassDenseBrush}" BorderBrush="#33FFFFFF" BorderThickness="1">
+            <StackPanel Spacing="4">
+                <Grid x:Name="PreviewFrame" CornerRadius="10" Background="#FF000000">
+                    <Canvas>
+                        <Image x:Name="PreviewImage" Stretch="Fill" />
+                    </Canvas>
+                </Grid>
+                <TextBlock x:Name="PreviewTime" FontSize="13" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center" Margin="8,0,8,2" />
+            </StackPanel>
+        </Border>
+
+        <!-- Double-click on a side of the picture -->
+        <Border x:Name="SkipHint" Visibility="Collapsed" IsHitTestVisible="False" Width="128" Height="128" CornerRadius="64" Margin="96,0" Background="#99000000" VerticalAlignment="Center">
+            <TextBlock x:Name="SkipHintText" FontSize="26" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+
+        <!-- End of an episode: the next one, full screen. A click anywhere but on its buttons stops the countdown. -->
+        <Grid x:Name="NextBox" Visibility="Collapsed" Background="Black" Tapped="NextBox_Tapped">
+            <Image x:Name="NextImage" theme:Pictures.FadeIn="True" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Rectangle>
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#F005060E" Offset="0" />
+                        <GradientStop Color="#A805060E" Offset="0.42" />
+                        <GradientStop Color="#0005060E" Offset="0.78" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle>
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#0005060E" Offset="0.55" />
+                        <GradientStop Color="#B305060E" Offset="1" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,72,64" MaxWidth="640" Spacing="12">
+                <TextBlock x:Name="NextKicker" FontSize="15" Foreground="#D5D7E6" />
+                <TextBlock x:Name="NextTitleText" FontSize="46" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Foreground="White" />
+                <TextBlock x:Name="NextOverview" FontSize="16" LineHeight="24" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Foreground="#D5D7E6" />
+                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,10,0,0">
+                    <!-- The label is there twice: light on the glass, dark on the accent that uncovers as the seconds pass -->
+                    <Button x:Name="NextPlayButton" Style="{StaticResource PillButton}" Background="#38FFFFFF" BorderThickness="0" Padding="0" Width="220" Height="52"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Click="NextPlay_Click">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <FontIcon Glyph="&#xF5B0;" FontSize="15" Foreground="White" />
+                                <TextBlock x:Name="NextPlayLight" Foreground="White" />
+                            </StackPanel>
+                            <Border x:Name="NextFill" Background="{StaticResource AccentBrush}" CornerRadius="26">
+                                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <FontIcon Glyph="&#xF5B0;" FontSize="15" Foreground="{StaticResource OnAccentBrush}" />
+                                    <TextBlock x:Name="NextPlayDark" Foreground="{StaticResource OnAccentBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Button>
+                    <Button x:Name="NextBackButton" Style="{StaticResource GhostPillButton}" Height="52" Padding="24,0" Click="NextBack_Click" />
                 </StackPanel>
+                <TextBlock x:Name="NextHint" FontSize="14" Foreground="#D5D7E6" />
             </StackPanel>
         </Grid>
     </Grid>

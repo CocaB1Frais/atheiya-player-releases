@@ -8,7 +8,9 @@ static class AppServices
     // Setting, not a screen: the app is tied to one server (design doc).
     public const string ServerUrl = "https://jellyfin.atheiya.com";
 
-    public static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AtheiyaPlayer");
+    /// <summary>Settings, pictures and downloads. ATHEIYA_DATA_DIR points a test run elsewhere, so it never touches the user's own.</summary>
+    public static readonly string DataDir = Environment.GetEnvironmentVariable("ATHEIYA_DATA_DIR") is { Length: > 0 } other
+        ? other : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AtheiyaPlayer");
 
     public static readonly JellyfinClient Client;
     public static readonly AuthService Auth;

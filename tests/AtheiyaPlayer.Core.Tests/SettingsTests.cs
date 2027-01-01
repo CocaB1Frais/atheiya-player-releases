@@ -21,26 +21,51 @@ public class SettingsTests
         return (client, server);
     }
 
-    [Fact]
-    public async Task GetEpisodeAfterAsync_gives_the_episode_that_follows()
+    [Theory]
+    [InlineData("e1", null, "e2")]   // the first episode
+    [InlineData("e2", "e1", "e3")]
+    [InlineData("e3", "e2", null)]   // the last one
+    [InlineData("e9", null, null)]   // not in the answer: no button rather than a wrong episode
+    public async Task GetNeighboursAsync_gives_the_episodes_around(string episode, string? previous, string? next)
     {
-        var (client, server) = await SignedIn("""{"Items":[{"Id":"e9","Name":"Fin","ParentIndexNumber":1,"IndexNumber":9},{"Id":"e10","Name":"Retour","ParentIndexNumber":2,"IndexNumber":1}]}""");
+        var (client, server) = await SignedIn("""{"Items":[{"Id":"e1","Name":"A"},{"Id":"e2","Name":"B"},{"Id":"e3","Name":"C"}]}""");
 
-        var next = await client.GetEpisodeAfterAsync("show", "e9", CancellationToken.None);
+        var around = await client.GetNeighboursAsync("show", episode, CancellationToken.None);
 
-        Assert.Equal(("e10", 2, 1), (next!.Id, next.Season, next.Number));
-        Assert.Contains("startItemId=e9", server.Requests.Last().RequestUri!.Query);
+        Assert.Equal((previous, next), (around.Previous?.Id, around.Next?.Id));
+        Assert.Contains("adjacentTo=" + episode, server.Requests.Last().RequestUri!.Query);
     }
 
     [Theory]
-    [InlineData("""{"Items":[{"Id":"e9","Name":"Fin"}]}""")]      // the last episode
-    [InlineData("""{"Items":[]}""")]
-    [InlineData("""{"Items":[{"Id":"e1","Name":"Pilote"}]}""")]   // a server that ignores startItemId must not send back to the start
-    public async Task GetEpisodeAfterAsync_after_the_last_one_gives_nothing(string episodes)
-    {
-        var (client, _) = await SignedIn(episodes);
+    [InlineData(0, 0, 0, 0)]
+    [InlineData(15_000, 0, 1, 0)]
+    [InlineData(100_000, 0, 0, 1)]       // the eleventh picture starts the second row
+    [InlineData(1_000_000, 1, 0, 0)]     // the hundred and first starts the second sheet
+    [InlineData(99_000_000, 1, 1, 4)]    // past the end: the last of the 142 pictures
+    [InlineData(-5, 0, 0, 0)]
+    public void A_moment_of_the_film_has_its_picture(long ms, int sheet, int column, int row) =>
+        Assert.Equal((sheet, column, row), new Trickplay(320, 180, 10, 10, 142, 10_000).At(ms));
 
-        Assert.Null(await client.GetEpisodeAfterAsync("show", "e9", CancellationToken.None));
+    [Fact]
+    public async Task GetDetailAsync_reads_the_seek_pictures_of_the_file_it_plays()
+    {
+        var server = new FakeServer().On("POST", "/Users/AuthenticateByName", """{"User":{"Id":"u1"},"AccessToken":"t1","ServerId":"s1"}""")
+            .On("GET", "/Items/m1", """
+            {"Id":"m1","Name":"Film","MediaSources":[{"Id":"ms"}],"Trickplay":{
+              "other":{"320":{"Width":320,"Height":180,"TileWidth":1,"TileHeight":1,"ThumbnailCount":1,"Interval":1}},
+              "ms":{"160":{"Width":160,"Height":90,"TileWidth":10,"TileHeight":10,"ThumbnailCount":142,"Interval":10000},
+                    "320":{"Width":320,"Height":180,"TileWidth":10,"TileHeight":10,"ThumbnailCount":142,"Interval":10000},
+                    "640":{"Width":640,"Height":360,"TileWidth":0,"TileHeight":10,"ThumbnailCount":142,"Interval":10000}}}}
+            """)
+            .On("GET", "/Items/m2", """{"Id":"m2","Name":"Sans","MediaSources":[{"Id":"ms"}]}""");
+        var client = FakeServer.Client(server);
+        await client.LoginAsync("someone", "pw", CancellationToken.None);
+
+        var pictures = (await client.GetDetailAsync("m1", CancellationToken.None)).Trickplay;
+
+        Assert.Equal(new Trickplay(320, 180, 10, 10, 142, 10_000), pictures); // the largest usable size, not the broken one
+        Assert.Equal("https://jf.test/Videos/m1/Trickplay/320/1.jpg?mediaSourceId=ms&ApiKey=t1", client.TrickplayUrl("m1", "ms", pictures!, 1).ToString());
+        Assert.Null((await client.GetDetailAsync("m2", CancellationToken.None)).Trickplay);
     }
 
     static byte[] Pixels(params (byte R, byte G, byte B, int Count)[] parts) =>

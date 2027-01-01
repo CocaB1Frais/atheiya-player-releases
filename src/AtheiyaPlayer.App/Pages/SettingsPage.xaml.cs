@@ -48,7 +48,8 @@ public sealed partial class SettingsPage : Page
             Line(Fr.SubtitleStyleLabel, Fr.SubtitleStyleHelp, SubtitleStyle()),
             Line(Fr.SkipLabel, Fr.SkipHelp, Chips(new[] { 5, 10, 15, 30 }.Select(s => (s.ToString(), string.Format(Fr.SecondsShort, s))),
                 Preferences.SkipSeconds.ToString(), key => Preferences.SkipSeconds = int.Parse(key))),
-            Line(Fr.AutoNextLabel, Fr.AutoNextHelp, Switch(Fr.AutoNextLabel, Preferences.AutoNext, on => Preferences.AutoNext = on)),
+            Line(Fr.NextDelayLabel, Fr.NextDelayHelp, Chips([("0", Fr.NextDelayNever), .. new[] { 5, 10, 15, 30 }.Select(s => (s.ToString(), string.Format(Fr.SecondsShort, s)))],
+                Preferences.NextDelay.ToString(), key => Preferences.NextDelay = int.Parse(key))),
             Line(Fr.FullscreenLabel, Fr.FullscreenHelp, Switch(Fr.FullscreenLabel, Preferences.StartFullscreen, on => Preferences.StartFullscreen = on)));
 
         Section(Fr.SettingsStart,

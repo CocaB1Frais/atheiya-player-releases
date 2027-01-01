@@ -54,12 +54,12 @@ public sealed partial class PlayerPage : Page
         FadeControls();
         AutomationProperties.SetName(BackButton, Fr.Back);
         var skip = Preferences.SkipSeconds;
-        (SkipBackButton.Content, SkipForwardButton.Content) = ($"−{skip}", $"+{skip}");
+        SkipBackNumber.Text = SkipForwardNumber.Text = skip.ToString();
         AutomationProperties.SetName(SkipBackButton, string.Format(Fr.SkipBack, skip));
         AutomationProperties.SetName(SkipForwardButton, string.Format(Fr.SkipForward, skip));
         VolumeSlider.Value = Preferences.Volume;
-        NextPlayButton.Content = Fr.NextEpisodePlay;
-        NextStopButton.Content = Fr.NextEpisodeStop;
+        PrepareNextBox();
+        PreparePreview();
         AutomationProperties.SetName(PlayPauseButton, Fr.PlayPause);
         AutomationProperties.SetName(FullscreenButton, Fr.Fullscreen);
         AutomationProperties.SetName(VolumeSlider, Fr.VolumeLabel);
@@ -75,6 +75,7 @@ public sealed partial class PlayerPage : Page
         TitleText.Text = detail.Name;
         UpdateBadge();
         BuildSettingsMenu();
+        _ = LoadNeighboursAsync();
         if (!vlcCoreReady) { Core.Initialize(); vlcCoreReady = true; } // not at startup: it costs launch time
         video = new VideoView();
         video.Initialized += OnVideoInitialized;
@@ -160,61 +161,8 @@ public sealed partial class PlayerPage : Page
         FrameMeter.Note($"player end quality={quality.Key} picture={pictureShown} position={lastPositionMs}ms length={LengthMs}ms");
         if (failed || player is null || !pictureShown) return;
         if (LengthMs > 0 && lastPositionMs < LengthMs - 30_000) return;
-        if (Preferences.AutoNext && args.LocalPath is null && detail is { IsEpisode: true, SeriesId: { } series }) _ = OfferNextAsync(series);
+        if (InSeries) _ = OfferNextAsync();
         else Navigation.Back();
-    }
-
-    // ----- the next episode -----
-
-    ItemDetail? next;
-    DispatcherQueueTimer? nextTimer;
-
-    /// <summary>The episode is over: shows the one that follows with a countdown, or leaves the player after the last one.</summary>
-    async Task OfferNextAsync(string series)
-    {
-        tick?.Stop(); // it would take the ended stream for one that never started
-        var ok = await Navigation.RunAsync(async () =>
-        {
-            var following = await AppServices.Client.GetEpisodeAfterAsync(series, detail.Id, leaving.Token);
-            next = following is null ? null : await AppServices.Client.GetDetailAsync(following.Id, leaving.Token);
-        }, _ => { });
-        if (leaving.IsCancellationRequested) return;
-        if (!ok || next is not { MediaSourceId.Length: > 0 }) { Navigation.Back(); return; }
-
-        NextTitleText.Text = next.SeasonNumber is { } s && next.EpisodeNumber is { } n ? $"S{s} · É{n} · {next.Name}" : next.Name;
-        var left = 10;
-        NextCountText.Text = string.Format(Fr.NextEpisodeIn, left);
-        NextBox.Visibility = Visibility.Visible;
-        Motion.Appear(NextBox);
-        nextTimer = DispatcherQueue.CreateTimer();
-        nextTimer.Interval = TimeSpan.FromSeconds(1);
-        nextTimer.Tick += (_, _) =>
-        {
-            NextCountText.Text = string.Format(Fr.NextEpisodeIn, --left);
-            if (left <= 0) PlayNext();
-        };
-        nextTimer.Start();
-    }
-
-    void NextPlay_Click(object sender, RoutedEventArgs e) => PlayNext();
-
-    void PlayNext()
-    {
-        nextTimer?.Stop();
-        if (next is not { } following || player is null) return;
-        next = null;
-        NextBox.Visibility = Visibility.Collapsed;
-        if (quality == Preferences.QualityFor(detail)) quality = Preferences.QualityFor(following); // a quality picked for this evening stays
-        detail = following;
-        (audioIndex, subtitleIndex) = (Preferences.AudioFor(following), Preferences.SubtitleFor(following));
-        (before, userSwitch) = (null, false);
-        TitleText.Text = following.Name;
-        StartMedia(0); // also tells the server where the previous episode stopped, from lastPositionMs
-        lastPositionMs = 0;
-        pendingPercent = following.ResumePercent is > 1 and var percent ? percent : null;
-        BuildSettingsMenu();
-        tick?.Start();
-        Focus(FocusState.Programmatic);
     }
 
     /// <summary>The size and colour of the settings page, for subtitles LibVLC draws itself.</summary>
@@ -442,6 +390,7 @@ public sealed partial class PlayerPage : Page
     {
         Controls.Opacity = visible ? 1 : 0;
         Controls.IsHitTestVisible = visible;
+        if (!visible) PreviewBox.Visibility = Visibility.Collapsed;
     }
 
     void Page_PointerMoved(object sender, PointerRoutedEventArgs e)
@@ -453,15 +402,7 @@ public sealed partial class PlayerPage : Page
 
     void Page_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        // Between two episodes the keys act on the countdown: there is nothing to pause or seek.
-        if (NextBox.Visibility == Visibility.Visible)
-        {
-            if (e.Key == VirtualKey.Space) PlayNext();
-            else if (e.Key == VirtualKey.Escape) Navigation.Back();
-            else return;
-            e.Handled = true;
-            return;
-        }
+        if (NextBox.Visibility == Visibility.Visible) { e.Handled = NextBoxKey(e.Key); return; }
         switch (e.Key)
         {
             case VirtualKey.Space: PlayPause_Click(sender, e); break;

@@ -78,6 +78,15 @@ static class Navigation
         return true;
     }
 
+    /// <summary>Leaves the player for this page: back to it when it is where we came from, else forward, without keeping the player in the history.</summary>
+    public static void LeavePlayerFor(Type page, object parameter)
+    {
+        if (Content is not { } frame) return;
+        if (frame.BackStack.LastOrDefault() is { } last && last.SourcePageType == page && Equals(last.Parameter, parameter)) { frame.GoBack(); return; }
+        frame.Navigate(page, parameter, new SuppressNavigationTransitionInfo());
+        frame.BackStack.RemoveAt(frame.BackStack.Count - 1);
+    }
+
     /// <summary>Runs a server call. Returns false when it failed; the page shows <paramref name="showMessage"/> for network errors.</summary>
     public static async Task<bool> RunAsync(Func<Task> work, Action<string> showMessage)
     {

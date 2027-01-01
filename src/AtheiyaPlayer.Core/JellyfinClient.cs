@@ -107,7 +107,7 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
             ChildCount: e.TryGetProperty("ChildCount", out var cc) && cc.ValueKind == JsonValueKind.Number ? cc.GetInt32() : null,
             RuntimeTicks: ticks,
             Kind: Str(e, "Type"), SeriesName: Str(e, "SeriesName"), SeasonNumber: Int(e, "ParentIndexNumber"), EpisodeNumber: Int(e, "IndexNumber"),
-            SeriesId: Str(e, "SeriesId"));
+            SeriesId: Str(e, "SeriesId"), Trickplay: ReadTrickplay(e, src.ValueKind == JsonValueKind.Object ? Str(src, "Id") : null));
     }
 
     public async Task<IReadOnlyList<Season>> GetSeasonsAsync(string seriesId, CancellationToken ct)
@@ -135,14 +135,31 @@ public sealed class JellyfinClient(HttpClient http, string deviceId)
         return d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadEpisode).FirstOrDefault();
     }
 
-    /// <summary>The episode right after this one in the series (the next season's first at the end of a season), or null after the last.</summary>
-    public async Task<Episode?> GetEpisodeAfterAsync(string seriesId, string episodeId, CancellationToken ct)
+    /// <summary>The episodes just before and after this one, across seasons; null at either end of the series.</summary>
+    public async Task<(Episode? Previous, Episode? Next)> GetNeighboursAsync(string seriesId, string episodeId, CancellationToken ct)
     {
         var s = RequireSession();
-        var query = QueryString([("userId", s.UserId), ("startItemId", episodeId), ("limit", "2"), ("isMissing", "false")]);
+        var query = QueryString([("userId", s.UserId), ("adjacentTo", episodeId), ("isMissing", "false"), ("enableImageTypes", "Primary")]);
         using var d = await SendAsync(HttpMethod.Get, $"/Shows/{Uri.EscapeDataString(seriesId)}/Episodes?{query}", null, false, ct);
-        return d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadEpisode).SkipWhile(e => e.Id != episodeId).Skip(1).FirstOrDefault();
+        var episodes = d.RootElement.GetProperty("Items").EnumerateArray().Select(ReadEpisode).ToList();
+        var at = episodes.FindIndex(e => e.Id == episodeId);
+        return at < 0 ? (null, null) : (episodes.ElementAtOrDefault(at - 1), episodes.ElementAtOrDefault(at + 1));
     }
+
+    /// <summary>The seek pictures of this file; of the sizes the server made, the largest. Null when it has none.</summary>
+    static Trickplay? ReadTrickplay(JsonElement item, string? mediaSourceId)
+    {
+        if (mediaSourceId is null || !item.TryGetProperty("Trickplay", out var all) || all.ValueKind != JsonValueKind.Object
+            || !all.TryGetProperty(mediaSourceId, out var sizes) || sizes.ValueKind != JsonValueKind.Object) return null;
+        return sizes.EnumerateObject().Select(p => p.Value)
+            .Select(v => new Trickplay(Int(v, "Width") ?? 0, Int(v, "Height") ?? 0, Int(v, "TileWidth") ?? 0, Int(v, "TileHeight") ?? 0, Int(v, "ThumbnailCount") ?? 0, Int(v, "Interval") ?? 0))
+            .Where(t => t is { Width: > 0, Height: > 0, Columns: > 0, Rows: > 0, Count: > 0, IntervalMs: > 0 })
+            .MaxBy(t => t.Width);
+    }
+
+    /// <summary>One sheet of <see cref="Trickplay"/> pictures. The address carries the token: an image control sends no header.</summary>
+    public Uri TrickplayUrl(string itemId, string mediaSourceId, Trickplay t, int sheet) =>
+        new($"{ServerUrl}/Videos/{Uri.EscapeDataString(itemId)}/Trickplay/{t.Width}/{sheet}.jpg?" + QueryString([("mediaSourceId", mediaSourceId), ("ApiKey", RequireSession().AccessToken)]));
 
     /// <summary>
     /// The next episode of each series being watched, as cards for the home page: named after the series, numbered "S2 · É4",

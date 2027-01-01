@@ -76,8 +76,8 @@ static class Preferences
 
     public static bool StartFullscreen { get => GetFlag("start-fullscreen", false); set => SetFlag("start-fullscreen", value); }
 
-    /// <summary>At the end of an episode the next one starts after a countdown.</summary>
-    public static bool AutoNext { get => GetFlag("auto-next", true); set => SetFlag("auto-next", value); }
+    /// <summary>Seconds before the next episode starts by itself; 0 = it never does. (1.7 only had on and off, in "auto-next".)</summary>
+    public static int NextDelay { get => GetNumber("next-delay", GetFlag("auto-next", true) ? 10 : 0, 0, 120); set => Set("next-delay", value.ToString()); }
 
     // ----- start and downloads -----
 
