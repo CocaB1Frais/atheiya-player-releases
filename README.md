@@ -9,7 +9,9 @@ Client Windows pour ton serveur Jellyfin, avec connexion en un clic par Atheiya 
 4. Clique sur **Se connecter avec Atheiya Auth**.
 
 ## Mettre à jour
-Dans l'appli : icône du compte en haut à droite, puis **Mettre à jour vers x** (le menu l'affiche seulement quand une nouvelle version existe). L'appli redémarre, tu restes connecté.
+Rien à faire : à l'ouverture, l'appli télécharge la nouvelle version en silence et l'installe quand tu la fermes. Au lancement suivant, tu es à jour et toujours connecté. Pour l'avoir tout de suite, clique sur **Redémarrer pour passer en x**, en haut à droite. Sur un partage de connexion ou un forfait limité, l'appli ne télécharge rien sans ton clic.
+
+Jusqu'à la 1.8.0, il faut le faire une fois à la main : icône du compte, puis **Mettre à jour vers x**.
 
 ## Désinstaller
 Paramètres Windows, Applications, Atheiya Player.

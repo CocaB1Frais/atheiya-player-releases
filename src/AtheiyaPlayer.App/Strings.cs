@@ -129,6 +129,7 @@ static class Fr
     public const string WatchlistButton = "À regarder";
     public const string WatchlistIn = "Dans ma liste";
     public const string UpdateAvailable = "Mise à jour {0}";
+    public const string UpdateRestart = "Redémarrer pour passer en {0}";
     public const string CaseOpen = "Ouvrir";
     public const string CaseAgain = "Relancer";
     public const string CaseClose = "Fermer";

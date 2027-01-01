@@ -27,6 +27,7 @@ public sealed partial class MainWindow : Window
         };
         FrameMeter.StartIfRequested();
         Navigation.Window = this;
+        Closed += (_, _) => Updater.InstallAfterExit();
         Navigation.SessionExpired = SignOutAndShowLogin;
         Navigation.SignOutRequested = SignOutAndShowLogin;
         _ = StartAsync();

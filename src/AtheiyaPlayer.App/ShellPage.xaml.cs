@@ -165,14 +165,25 @@ public sealed partial class ShellPage : Page
 
     bool installing;
 
-    /// <summary>Shows "Mettre à jour vers x" in the account menu when a newer version is published; nothing otherwise.</summary>
+    /// <summary>
+    /// Looks for a newer version and downloads it in silence. Once it is here the bar offers to restart on it, for those who do not want
+    /// to wait until they close the app. When it could not be downloaded (or the connection is paid by the megabyte), the button does it on request.
+    /// </summary>
     async Task RefreshUpdateAsync()
     {
         if (installing) return; // a download is running: its progress and result stay as they are
         var newer = await Updater.CheckAsync();
+        if (newer is not null && !Updater.Ready && !Updater.OnMeteredNetwork && !installing)
+        {
+            installing = true;
+            await Updater.DownloadAsync(_ => { });
+            installing = false;
+        }
         UpdateItem.Visibility = newer is null ? Visibility.Collapsed : Visibility.Visible;
         UpdatePill.Visibility = newer is null ? Visibility.Collapsed : Visibility.Visible; // visible in the bar, not only in the account menu
-        if (newer is not null) { UpdateItem.Text = string.Format(Fr.UpdateTo, newer); UpdatePillText.Text = string.Format(Fr.UpdateAvailable, newer); }
+        if (newer is null) return;
+        UpdateItem.Text = string.Format(Updater.Ready ? Fr.UpdateRestart : Fr.UpdateTo, newer);
+        UpdatePillText.Text = string.Format(Updater.Ready ? Fr.UpdateRestart : Fr.UpdateAvailable, newer);
     }
 
     void AccountMenu_Opening(object? sender, object e) => _ = RefreshUpdateAsync();
@@ -189,7 +200,7 @@ public sealed partial class ShellPage : Page
         UpdatePill.Visibility = Visibility.Collapsed;
         UpdateStatus.Visibility = Visibility.Visible;
         UpdateStatus.Text = string.Format(Fr.UpdateDownloading, 0);
-        var ok = await Updater.DownloadAsync(percent => DispatcherQueue.TryEnqueue(() => UpdateStatus.Text = string.Format(Fr.UpdateDownloading, percent)));
+        var ok = Updater.Ready || await Updater.DownloadAsync(percent => DispatcherQueue.TryEnqueue(() => UpdateStatus.Text = string.Format(Fr.UpdateDownloading, percent)));
         if (!ok)
         {
             UpdateStatus.Text = Fr.UpdateFailed;

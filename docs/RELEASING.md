@@ -26,6 +26,9 @@ Dans `src/AtheiyaPlayer.App/Services/Updater.cs`, la constante `GithubRepoUrl` d
 
 **Un seul dépôt, public :** l'appli de tes amis ne peut pas lire une Release privée sans jeton, et un jeton glissé dans l'appli peut être extrait. Le dépôt est donc public, code et Releases ensemble. Son nom (`atheiya-player-releases`) est celui que les installations existantes interrogent : ne le renomme pas et ne le supprime pas sans publier d'abord une version qui pointe vers la nouvelle adresse.
 
+## Mises à jour automatiques
+À l'ouverture, `ShellPage.RefreshUpdateAsync` cherche une version et la télécharge sans rien afficher. `Updater.InstallAfterExit` l'installe à la fermeture de la fenêtre. Si le PC s'éteint avant, Velopack l'installe au lancement suivant. **Une version publiée arrive donc chez tout le monde sans leur accord : essaie-la avant.**
+
 ## Tester une mise à jour sans rien publier
 Variable d'environnement `ATHEIYA_UPDATE_FEED` : un dossier ou une adresse qui contient les fichiers packés. L'appli doit avoir été **installée** avec `Setup.exe` (une version lancée depuis le code source ne se met jamais à jour).
 
